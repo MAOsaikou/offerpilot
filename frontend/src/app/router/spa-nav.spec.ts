@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import fs from 'node:fs'
 import path from 'node:path'
 import AppRoot from '@/app/App.vue'
-import { routes, router as productionRouter } from './index'
+import { routes, router as productionRouter, waitForHashElement } from './index'
 import { registerGuards } from './guards'
 import { useAuthStore } from '@/shared/stores/auth'
 import { saveGuest, saveLogin } from '@/shared/utils/authSession'
@@ -254,6 +254,69 @@ it('skips initial scroll layout but preserves navigation and history restoration
   const saved = { left: 0, top: 640 }
   expect(scroll(dashboard, initial, saved)).toBe(saved)
   expect(scroll(dashboard, resumes, saved)).toBe(saved)
+})
+
+it('scrolls to hash element and waits for async elements, with mobile bar offset', async () => {
+  const scroll = productionRouter.options.scrollBehavior!
+  const initial = router.currentRoute.value
+  await router.push('/')
+  const dashboard = router.currentRoute.value
+
+  await router.push('/career#skill-gap')
+  const careerHash = router.currentRoute.value
+  await router.push('/discover#profile-updates')
+  const profileHash = router.currentRoute.value
+
+  // 1. Hash with element already in DOM
+  const skillGapEl = document.createElement('div')
+  skillGapEl.id = 'skill-gap'
+  root.append(skillGapEl)
+
+  const immediatePos = await scroll(careerHash, dashboard, null)
+  expect(immediatePos).toEqual({
+    el: skillGapEl,
+    top: 16,
+  })
+
+  // 2. Hash with element appearing asynchronously via MutationObserver
+  const asyncPosPromise = scroll(profileHash, dashboard, null)
+
+  const profileEl = document.createElement('section')
+  profileEl.id = 'profile-updates'
+  setTimeout(() => root.append(profileEl), 20)
+
+  const asyncPos = await asyncPosPromise
+  expect(asyncPos).toEqual({
+    el: profileEl,
+    top: 16,
+  })
+
+  // 3. Mobile bar offset when sticky header is visible
+  const mobileBar = document.createElement('header')
+  mobileBar.className = 'mobile-bar'
+  Object.defineProperty(mobileBar, 'offsetHeight', { value: 56, configurable: true })
+  root.append(mobileBar)
+
+  const mobilePos = await scroll(careerHash, dashboard, null)
+  expect(mobilePos).toEqual({
+    el: skillGapEl,
+    top: 68,
+  })
+
+  // 4. History back/forward with savedPosition takes priority over hash
+  const saved = { left: 0, top: 400 }
+  expect(scroll(careerHash, dashboard, saved)).toBe(saved)
+
+  // 5. Cold start with hash waits for element instead of skipping layout
+  const coldPos = await scroll(careerHash, initial, null)
+  expect(coldPos).toEqual({
+    el: skillGapEl,
+    top: 68,
+  })
+
+  // 6. Non-existent hash element falls back after timeout
+  const missingEl = await waitForHashElement('#never-exists', 40)
+  expect(missingEl).toBeNull()
 })
 
 it('locks "Application board" on the same line in desktop sidebar storage note', async () => {

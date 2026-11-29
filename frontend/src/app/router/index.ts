@@ -152,14 +152,136 @@ export const routes: RouteRecordRaw[] = [
   },
 ]
 
+export function getScrollOffset(): number {
+  if (typeof document === 'undefined') return 0
+  const mobileBar = document.querySelector<HTMLElement>('.mobile-bar')
+  if (mobileBar && mobileBar.offsetHeight > 0) {
+    return mobileBar.offsetHeight + 12
+  }
+  return 16
+}
+
+export function findHashElement(hash: string): HTMLElement | null {
+  if (typeof document === 'undefined' || !hash) return null
+  const id = hash.startsWith('#') ? hash.slice(1) : hash
+  if (!id) return null
+  try {
+    return document.getElementById(id) ?? document.querySelector<HTMLElement>(hash)
+  } catch {
+    return document.getElementById(id)
+  }
+}
+
+export function waitForHashElement(hash: string, timeoutMs = 2000): Promise<HTMLElement | null> {
+  return new Promise((resolve) => {
+    const immediate = findHashElement(hash)
+    if (immediate) {
+      resolve(immediate)
+      return
+    }
+
+    if (typeof MutationObserver === 'undefined' || typeof document === 'undefined') {
+      resolve(null)
+      return
+    }
+
+    const timer: ReturnType<typeof setTimeout> = setTimeout(() => {
+      observer.disconnect()
+      resolve(findHashElement(hash))
+    }, timeoutMs)
+
+    const observer = new MutationObserver(() => {
+      const el = findHashElement(hash)
+      if (el) {
+        clearTimeout(timer)
+        observer.disconnect()
+        resolve(el)
+      }
+    })
+
+    observer.observe(document.documentElement || document.body, {
+      childList: true,
+      subtree: true,
+    })
+  })
+}
+
+let cancelActiveHashTracking: (() => void) | undefined
+
+export function keepHashInView(el: HTMLElement, offset: number, durationMs = 1200): void {
+  if (typeof window === 'undefined') return
+  cancelActiveHashTracking?.()
+
+  let active = true
+  const timerIds: ReturnType<typeof setTimeout>[] = []
+  const startTime = Date.now()
+  let previousAbsoluteTop = NaN
+
+  const cancel = () => {
+    active = false
+    timerIds.forEach(clearTimeout)
+    window.removeEventListener('wheel', cancel)
+    window.removeEventListener('touchmove', cancel)
+    window.removeEventListener('keydown', cancel)
+  }
+  cancelActiveHashTracking = cancel
+
+  window.addEventListener('wheel', cancel, { passive: true, once: true })
+  window.addEventListener('touchmove', cancel, { passive: true, once: true })
+  window.addEventListener('keydown', cancel, { passive: true, once: true })
+
+  const adjust = () => {
+    if (!active) return
+    if (Date.now() - startTime > durationMs) {
+      cancel()
+      return
+    }
+
+    const docRect = document.documentElement.getBoundingClientRect()
+    const elRect = el.getBoundingClientRect()
+    const currentAbsoluteTop = elRect.top - docRect.top
+
+    if (currentAbsoluteTop !== previousAbsoluteTop) {
+      previousAbsoluteTop = currentAbsoluteTop
+      const desiredScrollY = Math.max(0, currentAbsoluteTop - offset)
+      const maxScrollY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight)
+      const targetScrollY = Math.min(desiredScrollY, maxScrollY)
+      if (Math.abs(window.scrollY - targetScrollY) > 4) {
+        window.scrollTo({ left: window.scrollX, top: targetScrollY })
+      }
+    }
+
+    const nextId = setTimeout(adjust, 100)
+    timerIds.push(nextId)
+  }
+
+  const initialId = setTimeout(adjust, 80)
+  timerIds.push(initialId)
+}
+
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes,
-  scrollBehavior(_to, from, savedPosition) {
-    // Fresh documents start at the top. A redundant scrollTo here forces layout
-    // before the route and its fonts can paint; keep restoration/navigation below.
-    if (!from.matched.length && !savedPosition) return false
-    return savedPosition ?? { top: 0 }
+  scrollBehavior(to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (!to.hash) {
+      // Fresh documents start at the top. A redundant scrollTo here forces layout
+      // before the route and its fonts can paint; keep restoration/navigation below.
+      if (!from.matched.length) return false
+      return { top: 0 }
+    }
+    return waitForHashElement(to.hash).then((el) => {
+      if (!el) {
+        if (!from.matched.length) return false
+        return { top: 0 }
+      }
+      const offset = getScrollOffset()
+      keepHashInView(el, offset)
+      return {
+        el,
+        top: offset,
+      }
+    })
   },
 })
 
