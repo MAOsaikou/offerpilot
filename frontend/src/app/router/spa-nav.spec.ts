@@ -3,11 +3,19 @@ import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createPinia, setActivePinia } from 'pinia'
 import { createMemoryHistory, createRouter, type RouteRecordRaw, type Router } from 'vue-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import fs from 'node:fs'
+import path from 'node:path'
 import AppRoot from '@/app/App.vue'
 import { routes, router as productionRouter } from './index'
 import { registerGuards } from './guards'
 import { useAuthStore } from '@/shared/stores/auth'
 import { saveGuest, saveLogin } from '@/shared/utils/authSession'
+
+const cssPath = [
+  path.resolve(process.cwd(), 'src/shared/styles/workspace.css'),
+  path.resolve(process.cwd(), 'frontend/src/shared/styles/workspace.css'),
+].find(fs.existsSync)
+const workspaceStyles = cssPath ? fs.readFileSync(cssPath, 'utf-8') : ''
 
 vi.mock('@/shared/api/auth', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/shared/api/auth')>()),
@@ -187,7 +195,7 @@ it('closes the mobile sidebar after navigation and keeps the active link accessi
   )
   expect(
     Array.from(root.querySelectorAll('.storage-note .storage-note-nowrap'), (el) => el.textContent),
-  ).toEqual(['面试练习', '匹配报告'])
+  ).toEqual(['求职看板', '面试练习', '匹配报告', '来自'])
   root.querySelector<HTMLAnchorElement>('.nav-list a[href="/chat"]')!.click()
   await vi.waitFor(() => expect(router.currentRoute.value.name).toBe('chat'))
   await expectPage('chat')
@@ -246,4 +254,53 @@ it('skips initial scroll layout but preserves navigation and history restoration
   const saved = { left: 0, top: 640 }
   expect(scroll(dashboard, initial, saved)).toBe(saved)
   expect(scroll(dashboard, resumes, saved)).toBe(saved)
+})
+
+it('locks "Application board" on the same line in desktop sidebar storage note', async () => {
+  // Stylesheet contracts: desktop sidebar has fixed width, note allows wrapping, nowrap spans prevent breaking
+  expect(workspaceStyles).toMatch(/\.sidebar\s*\{[^}]*width:\s*232px/)
+  expect(workspaceStyles).toMatch(/\.storage-note\s*\{[^}]*word-break:\s*normal/)
+  expect(workspaceStyles).toMatch(/\.storage-note-nowrap\s*\{[^}]*white-space:\s*nowrap/)
+
+  const style = document.createElement('style')
+  style.textContent = workspaceStyles
+  document.head.append(style)
+  try {
+    await mount('/')
+    const sidebar = root.querySelector('.sidebar')
+    expect(sidebar).not.toBeNull()
+
+    const storageNote = sidebar?.querySelector<HTMLParagraphElement>('.sidebar-foot .storage-note')
+    expect(storageNote).not.toBeNull()
+    expect(storageNote?.textContent?.trim()).toBe(
+      '草稿保存在当前浏览器；求职看板、面试练习、上传的简历、对话和匹配报告保存在服务端。岗位来自企业官网。',
+    )
+
+    const nowrapSpans = Array.from(
+      storageNote!.querySelectorAll<HTMLSpanElement>('.storage-note-nowrap'),
+    )
+    const boardSpan = nowrapSpans.find((el) => el.textContent === '求职看板')
+    expect(boardSpan).toBeDefined()
+    expect(boardSpan?.textContent).toBe('求职看板')
+    expect(window.getComputedStyle(boardSpan!).whiteSpace).toBe('nowrap')
+
+    const fromSpan = nowrapSpans.find((el) => el.textContent === '来自')
+    expect(fromSpan).toBeDefined()
+    expect(fromSpan?.textContent).toBe('来自')
+    expect(window.getComputedStyle(fromSpan!).whiteSpace).toBe('nowrap')
+
+    // At desktop sidebar width (232px - 28px padding = 204px inner; note padding 20px = 184px content),
+    // 4 CJK characters ("求职看板" ~48px at 12px) fit easily without overflow, while white-space: nowrap
+    // guarantees all 4 characters remain unbroken on the exact same line instead of splitting (e.g. "求职看" + "板").
+    expect(boardSpan?.childNodes).toHaveLength(1)
+    expect(boardSpan?.firstChild?.nodeType).toBe(Node.TEXT_NODE)
+    expect(nowrapSpans.map((el) => el.textContent)).toEqual([
+      '求职看板',
+      '面试练习',
+      '匹配报告',
+      '来自',
+    ])
+  } finally {
+    style.remove()
+  }
 })

@@ -67,7 +67,12 @@ const storageNoteSegments = computed(() => {
   const matchReportPhrase = jobMatchReport.startsWith(jobLabel)
     ? jobMatchReport.slice(jobLabel.length)
     : jobMatchReport
-  const phrases = [uiText('Interview practice'), matchReportPhrase].filter(Boolean)
+  const phrases = [
+    uiText('Application board'),
+    uiText('Interview practice'),
+    matchReportPhrase,
+    '来自',
+  ].filter(Boolean)
   let segments: Array<{ text: string; nowrap: boolean }> = [{ text: full, nowrap: false }]
   for (const phrase of phrases) {
     segments = segments.flatMap((segment) => {
