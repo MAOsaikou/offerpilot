@@ -59,6 +59,12 @@ public class ChatService {
     private final Map<String, Active> cancellations = new ConcurrentHashMap<>();
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.offerpilot.conversation.application.ChatAttachments attachments;
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private CareerProfileContext careerProfile;
+
+    void setCareerProfile(CareerProfileContext careerProfile) {
+        this.careerProfile = careerProfile;
+    }
     /**
      * AUTO-mode latency: start the plain reply while the intent planner runs. If the orchestrator adds
      * nothing to the reply prompt (chitchat / general knowledge), that reply is exactly what would have been
@@ -114,6 +120,8 @@ public class ChatService {
         ArrayList<Message> memoryPrompt = new ArrayList<>();
         var memoryFacts = timing.measure("memory-recall", () -> memory == null || explicitMemory || concern != null ? List.<AgentEvent.MemoryFact>of() : memory.recall(owner, request.content(), memoryPrompt));
         var memoryCandidate = timing.measure("memory-candidate", () -> memory == null || concern != null ? null : memory.candidate(owner, request.content()));
+        ArrayList<Message> profilePrompt = new ArrayList<>();
+        timing.measure("career-profile", () -> careerProfile == null || explicitMemory || concern != null ? false : careerProfile.append(owner, profilePrompt));
         String model = gateway.modelName(tier);
         var turn = timing.measure("conversation-begin", () -> images.isEmpty() ? conversations.begin(owner, request.conversationId(), request.content(), request.mode(), model)
                 : conversations.begin(owner, request.conversationId(), request.content(), request.mode(), model,
@@ -133,6 +141,7 @@ public class ChatService {
         prompt.add(new SystemMessage(crisis ? systemPromptToday() + "\n" + com.offerpilot.llm.safety.InputSafety.CRISIS_GUIDANCE : systemPromptToday()));
         if (languagePreference != null) prompt.add(new SystemMessage(languagePreference.instruction(owner)));
         prompt.addAll(memoryPrompt);
+        prompt.addAll(profilePrompt);
         prompt.addAll(turn.history());
         prompt.add(images.isEmpty() ? new UserMessage(request.content()) : UserMessage.builder().text(request.content())
                 .media(images.stream().map(image -> new org.springframework.ai.content.Media(

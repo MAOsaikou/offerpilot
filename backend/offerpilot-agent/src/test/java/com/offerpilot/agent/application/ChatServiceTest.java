@@ -578,4 +578,80 @@ class ChatServiceTest {
         verify(gateway, never()).checkQuota(any(), any());
         verify(gateway, never()).stream(any(), anyList());
     }
+
+    @Test
+    void ordinaryChatInjectsCurrentCareerProfileAheadOfConflictingLongTermMemoryAndPreservesExplicitHitl() throws Exception {
+        var json = new ObjectMapper();
+        var profiles = mock(com.offerpilot.career.application.CareerProfileService.class);
+        when(profiles.get("owner")).thenReturn(new com.offerpilot.career.application.CareerProfileService.Profile(
+                "后端开发工程师", "上海", "Java、Spring Boot", List.of("技术研发"), List.of(), null));
+        var memories = mock(com.offerpilot.memory.application.UserMemoryService.class);
+        when(memories.enabled("owner")).thenReturn(true);
+        when(memories.recall("owner", "我现在的目标岗位是什么？")).thenReturn(List.of(
+                new com.offerpilot.memory.application.UserMemoryService.Memory("mem_goal",
+                        com.offerpilot.memory.application.UserMemoryService.Kind.GOAL,
+                        "我的目标岗位是Java后端开发（虚构演示）",
+                        com.offerpilot.memory.application.UserMemoryService.Source.MANUAL, null, null, "now", "now"),
+                new com.offerpilot.memory.application.UserMemoryService.Memory("mem_loc",
+                        com.offerpilot.memory.application.UserMemoryService.Kind.LOCATION,
+                        "我的目标城市是杭州（虚构演示）",
+                        com.offerpilot.memory.application.UserMemoryService.Source.MANUAL, null, null, "now", "now")));
+        var memoryChat = new MemoryChat(memories, approvals, json);
+        var experts = new ExpertRegistry();
+        var localOrchestrator = new Orchestrator(new IntentPlanner(gateway, json, experts,
+                new ByteArrayResource("planner".getBytes())), experts);
+        var local = new ChatService(gateway, conversations, new ByteArrayResource("test system prompt".getBytes()),
+                localOrchestrator, json, memoryChat);
+        local.setCareerProfile(new CareerProfileContext(profiles, json));
+
+        for (boolean speculative : List.of(true, false)) {
+            clearInvocations(gateway, profiles);
+            local.setSpeculativeReply(speculative);
+            when(gateway.stream(any(), anyList(), eq(0.1))).thenReturn(Flux.just(reply("{\"kind\":\"chitchat\",\"confidence\":1}")));
+            when(gateway.stream(eq(ModelTier.FLASH), anyList())).thenReturn(Flux.just(reply("你当前职业档案的目标岗位是后端开发工程师，目标城市是上海。")));
+            var events = local.chat("owner", new ChatRequest(null, "我现在的目标岗位是什么？", null, AgentMode.AUTO, null))
+                    .collectList().block(Duration.ofSeconds(5));
+            assertThat(events).anySatisfy(e -> assertThat(e).isInstanceOfSatisfying(AgentEvent.MemoryUsed.class,
+                    used -> assertThat(used.facts()).extracting(AgentEvent.MemoryFact::fact)
+                            .contains("我的目标岗位是Java后端开发（虚构演示）", "我的目标城市是杭州（虚构演示）")));
+            var prompt = ArgumentCaptor.forClass(List.class);
+            verify(gateway).stream(eq(ModelTier.FLASH), prompt.capture());
+            List<org.springframework.ai.chat.messages.Message> messages = prompt.getValue();
+            String joined = messages.stream().map(org.springframework.ai.chat.messages.Message::getText)
+                    .collect(java.util.stream.Collectors.joining("\n"));
+            assertThat(joined)
+                    .contains("<career-profile-data>", "\"target\":\"后端开发工程师\"", "\"city\":\"上海\"",
+                            "<user-memory-data>", "我的目标岗位是Java后端开发（虚构演示）",
+                            "若与 <career-profile-data> 冲突，以当前职业档案为准",
+                            "不得声称未读取到当前职业档案");
+            assertThat(messages.get(messages.size() - 1).getText()).isEqualTo("我现在的目标岗位是什么？");
+            verify(profiles).get("owner");
+            verify(profiles, never()).load("owner");
+        }
+
+        // Memory disabled still reads current career profile.
+        clearInvocations(gateway, profiles);
+        when(memories.enabled("owner")).thenReturn(false);
+        when(memories.recall("owner", "我现在的目标岗位是什么？")).thenReturn(List.of());
+        when(gateway.stream(eq(ModelTier.FLASH), anyList())).thenReturn(Flux.just(reply("后端开发工程师")));
+        var memoryOffEvents = local.chat("owner", new ChatRequest(null, "我现在的目标岗位是什么？", null, AgentMode.AUTO, null))
+                .collectList().block(Duration.ofSeconds(5));
+        assertThat(memoryOffEvents).noneMatch(AgentEvent.MemoryUsed.class::isInstance);
+        var memoryOffPrompt = ArgumentCaptor.forClass(List.class);
+        verify(gateway).stream(eq(ModelTier.FLASH), memoryOffPrompt.capture());
+        List<org.springframework.ai.chat.messages.Message> memoryOffMessages = memoryOffPrompt.getValue();
+        assertThat(memoryOffMessages.toString()).contains("<career-profile-data>", "后端开发工程师", "上海");
+        assertThat(memoryOffMessages).filteredOn(org.springframework.ai.chat.messages.UserMessage.class::isInstance)
+                .noneSatisfy(m -> assertThat(m.getText()).contains("<user-memory-data>", "Java后端开发"));
+
+        // Explicit memory write still preserves HITL approval and does not call LLM or read career profile.
+        clearInvocations(gateway, profiles);
+        when(memories.enabled("owner")).thenReturn(true);
+        var explicitEvents = local.chat("owner", new ChatRequest(null, "记住：我的目标城市是杭州", null, AgentMode.AUTO, null))
+                .doOnNext(this::approveAnalysis)
+                .collectList().block(Duration.ofSeconds(5));
+        assertThat(explicitEvents).anyMatch(AgentEvent.ApprovalRequired.class::isInstance);
+        verify(profiles, never()).get("owner");
+        verify(gateway, never()).stream(any(), anyList());
+    }
 }
