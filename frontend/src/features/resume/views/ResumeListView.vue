@@ -6,6 +6,7 @@ import {
   language,
   translate as uiText,
 } from '@/shared/utils/language'
+import { createUuid } from '@/shared/utils/uuid'
 
 import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
@@ -51,7 +52,7 @@ async function create(
   ),
   title = uiText('My job search resume'),
 ) {
-  const id = crypto.randomUUID()
+  const id = createUuid()
   workspace.state.resumes.unshift({
     id,
     title,

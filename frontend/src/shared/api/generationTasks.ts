@@ -1,4 +1,5 @@
 import { apiRequest } from './client'
+import { createUuid } from '@/shared/utils/uuid'
 
 export interface GenerationTask {
   id: string
@@ -70,7 +71,7 @@ export async function runGeneration<T>(
   kind: GenerationKind,
   entityId: string,
   input: object,
-  requestId: string = crypto.randomUUID(),
+  requestId: string = createUuid(),
   signal?: AbortSignal,
   started?: (id: string) => void,
 ): Promise<T> {

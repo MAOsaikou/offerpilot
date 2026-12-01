@@ -1,4 +1,5 @@
 import { localizedText, translate as uiText } from '@/shared/utils/language'
+import { createUuid } from '@/shared/utils/uuid'
 import { computed, onScopeDispose, ref, watch } from 'vue'
 import { defineStore } from 'pinia'
 import type { Job, Workspace, Stage } from '@/shared/types/workspace'
@@ -249,7 +250,7 @@ export const useWorkspace = defineStore('workspace', () => {
   }
   function notify(text: string) {
     state.value.notices.unshift({
-      id: crypto.randomUUID(),
+      id: createUuid(),
       text,
       date: new Date().toISOString(),
       read: false,

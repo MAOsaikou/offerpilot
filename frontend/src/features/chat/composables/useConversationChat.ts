@@ -1,4 +1,5 @@
 import { localizedText, translate as uiText } from '@/shared/utils/language'
+import { createUuid } from '@/shared/utils/uuid'
 import { normalizeModelTier, type ModelTier } from '@/shared/types/model-tier'
 import { computed, onScopeDispose, ref } from 'vue'
 import { conversationsApi } from '@/shared/api/conversations'
@@ -286,10 +287,10 @@ export function useConversationChat() {
           void refreshList()
         }
       }
-      optimisticId.value = crypto.randomUUID()
+      optimisticId.value = createUuid()
       messages.value.push(
         {
-          id: crypto.randomUUID(),
+          id: createUuid(),
           role: 'user',
           text: content,
           ...(images.length ? { images } : {}),

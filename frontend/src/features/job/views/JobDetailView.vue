@@ -6,6 +6,7 @@ import {
   language,
   translate as uiText,
 } from '@/shared/utils/language'
+import { createUuid } from '@/shared/utils/uuid'
 
 import BackgroundTaskStatus from '@/shared/components/BackgroundTaskStatus.vue'
 import { generationResult } from '@/shared/api/generationTasks'
@@ -160,7 +161,7 @@ async function analyze() {
       id.value,
       resumeId.value,
       versionId.value,
-      crypto.randomUUID(),
+      createUuid(),
       modelTier.value,
     )
     if (epoch === generation) report.value = value

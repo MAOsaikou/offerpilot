@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { formatDisplay, localizedText, translate as uiText } from '@/shared/utils/language'
+import { createUuid } from '@/shared/utils/uuid'
 
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
@@ -43,7 +44,7 @@ async function pick(event: Event) {
       continue
     }
     const item: Pending = {
-      key: crypto.randomUUID(),
+      key: createUuid(),
       name: file.name,
       preview: URL.createObjectURL(file),
     }

@@ -5,6 +5,7 @@ import {
   language,
   translate as uiText,
 } from '@/shared/utils/language'
+import { createUuid } from '@/shared/utils/uuid'
 
 import BackgroundTaskStatus from '@/shared/components/BackgroundTaskStatus.vue'
 import { generationResult } from '@/shared/api/generationTasks'
@@ -90,7 +91,7 @@ async function start(save: boolean) {
     await nextTick()
     if (!alive) return
     controller = new AbortController()
-    requestId = crypto.randomUUID()
+    requestId = createUuid()
     const result = await analyzeResume(
       props.resumeId,
       props.versionId,
