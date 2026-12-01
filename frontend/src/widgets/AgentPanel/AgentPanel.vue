@@ -7,6 +7,8 @@ import PlanSteps from './PlanSteps.vue'
 import ToolTimeline from './ToolTimeline.vue'
 import UsageBadge from './UsageBadge.vue'
 import CitationPanel from '@/shared/components/CitationPanel.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import McpTools from './McpTools.vue'
 import type { RunState } from '@/shared/stores/agentRun'
 
@@ -47,6 +49,20 @@ const statusLabel = computed(() => {
         class="flex items-center gap-1.5 text-xs"
         :class="run?.status === 'FAILED' ? 'text-danger' : 'text-muted-foreground'"
       >
+        <AppIcon
+          v-if="run?.status === 'RUNNING'"
+          name="sparkles"
+          :size="14"
+          anim="pulse"
+          class="text-primary"
+        />
+        <AppIcon
+          v-else-if="run?.status === 'COMPLETED'"
+          name="check-circle"
+          :size="14"
+          class="text-success"
+        />
+        <AppIcon v-else-if="run?.status === 'FAILED'" name="alert" :size="14" class="text-danger" />
         <span
           class="size-1.5 rounded-full"
           :class="run?.status === 'RUNNING' ? 'live-dot' : 'bg-muted-foreground/40'"
@@ -71,7 +87,12 @@ const statusLabel = computed(() => {
             @click="reasoningOpen = !reasoningOpen"
           >
             {{ uiText('Reasoning summary') }}
-            <span class="transition-transform" :class="{ 'rotate-90': reasoningOpen }">›</span>
+            <AppIcon
+              name="chevron-down"
+              :size="14"
+              class="ml-auto transition-transform"
+              :class="{ 'rotate-180': reasoningOpen }"
+            />
           </button>
           <p v-if="reasoningOpen" class="mt-2 text-xs leading-relaxed text-muted-foreground">
             {{ run.reasoning }}
@@ -100,9 +121,12 @@ const statusLabel = computed(() => {
         <UsageBadge :usage="run?.usage ?? null" :model="run?.model ?? null" />
       </template>
 
-      <p v-else class="text-sm text-muted-foreground">
-        {{ uiText("Send a message to see the agent's execution here.") }}
-      </p>
+      <VisualEmpty
+        v-else
+        kind="chat"
+        :title="uiText('Execution details')"
+        :description="uiText('Send a message to see the agent\'s execution here.')"
+      />
     </div>
   </div>
 </template>

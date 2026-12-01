@@ -4,6 +4,9 @@ import { formatDisplay, formatDate, language, translate as uiText } from '@/shar
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { getApplication } from '@/shared/api/applications'
 import { getJobMatch, exportJobEvalMarkdown } from '@/shared/api/jobs'
 import { exportResumePdf } from '@/shared/api/resumes'
@@ -248,11 +251,13 @@ function eventText(event: ApplicationEvent) {
               <p class="subtle">{{ evaluation.note }}</p>
             </div>
           </template>
-          <p v-else class="subtle">
-            {{ uiText('No match report yet.') }}
-            <RouterLink :to="'/jobs/' + app.jobId">{{ uiText('Match resume') }}</RouterLink
-            >{{ uiText(' to review requirement coverage and evidence gaps.') }}
-          </p>
+          <div v-else class="drawer-empty-row">
+            <AppIcon name="target" :size="16" />
+            <span>{{ uiText('No match report yet.') }}</span>
+            <RouterLink :to="'/jobs/' + app.jobId" class="btn">{{
+              uiText('Match resume')
+            }}</RouterLink>
+          </div>
         </section>
         <section class="panel form-stack">
           <h3>{{ uiText('Targeted rewrites and resume PDF') }}</h3>
@@ -288,24 +293,27 @@ function eventText(event: ApplicationEvent) {
               </button>
             </div>
           </article>
-          <p v-if="query.data.value.resumeOptimizations.length" class="subtle">
-            {{
-              uiText(
-                'PDF export uses the saved version. Review and accept rewrite suggestions to include them in the saved version.',
-              )
-            }}
-          </p>
-          <p v-if="!query.data.value.resumeOptimizations.length" class="subtle">
-            {{ uiText('No rewrite is confirmed for this job.') }}
-            <RouterLink :to="'/jobs/' + app.jobId">{{
+          <HintDisclosure
+            v-if="query.data.value.resumeOptimizations.length"
+            :summary="uiText('Export note')"
+            icon="info"
+            variant="inline"
+          >
+            <p>
+              {{
+                uiText(
+                  'PDF export uses the saved version. Review and accept rewrite suggestions to include them in the saved version.',
+                )
+              }}
+            </p>
+          </HintDisclosure>
+          <div v-if="!query.data.value.resumeOptimizations.length" class="drawer-empty-row">
+            <AppIcon name="file" :size="16" />
+            <span>{{ uiText('No rewrite is confirmed for this job.') }}</span>
+            <RouterLink :to="'/jobs/' + app.jobId" class="btn">{{
               uiText('Rewrite resume for this job')
-            }}</RouterLink
-            >{{
-              uiText(
-                ', review and accept changes, then export a PDF. Previous rewrites remain on the resume page.',
-              )
-            }}
-          </p>
+            }}</RouterLink>
+          </div>
         </section>
         <section class="panel form-stack">
           <h3>{{ uiText('Interview practice and review') }}</h3>
@@ -334,24 +342,34 @@ function eventText(event: ApplicationEvent) {
               </button>
             </div>
           </article>
-          <p v-if="!query.data.value.interviews.length" class="subtle">
-            {{ uiText('No interview is confirmed for this job.') }}
+          <div v-if="!query.data.value.interviews.length" class="drawer-empty-row">
+            <AppIcon name="mic" :size="16" />
+            <span>{{ uiText('No interview is confirmed for this job.') }}</span>
             <RouterLink
               :to="{ path: '/interviews', query: { jobId: app.jobId, role: app.job.title } }"
+              class="btn"
               >{{ uiText('Practice an interview') }}</RouterLink
-            >{{ uiText(' using real project experience, then review your answers.') }}
-          </p>
+            >
+          </div>
           <h4>{{ uiText('STAR stories') }}</h4>
           <p v-for="story in query.data.value.starStories" :key="story.id">{{ story.title }}</p>
-          <p v-if="!query.data.value.starStories.length" class="subtle">
-            {{
+          <p v-if="!query.data.value.starStories.length" class="drawer-empty-row">
+            <AppIcon name="book" :size="16" />
+            <span>{{
               uiText(
                 'No STAR stories are linked to this job. Confirm real answers from interview reviews to save them here.',
               )
-            }}
+            }}</span>
           </p>
         </section>
-        <p class="helper-note">{{ formatDisplay(query.data.value.linkageNote) }}</p>
+        <HintDisclosure
+          v-if="query.data.value.linkageNote"
+          :summary="uiText('Details')"
+          icon="link"
+          variant="inline"
+        >
+          <p>{{ formatDisplay(query.data.value.linkageNote) }}</p>
+        </HintDisclosure>
         <p v-if="actionBusy" role="status">{{ uiText('Loading materials…') }}</p>
         <p v-if="actionError" class="error-banner" role="alert">
           {{ uiText('{0}. Please retry. #2', [actionError]) }}
@@ -373,9 +391,11 @@ function eventText(event: ApplicationEvent) {
               }}</small>
             </li>
           </ol>
-          <p v-else class="subtle">
-            {{ uiText('No events yet. Save a stage or next action to record progress here.') }}
-          </p>
+          <VisualEmpty
+            v-else
+            kind="route"
+            :title="uiText('No events yet. Save a stage or next action to record progress here.')"
+          />
         </section>
       </div>
     </dialog>
@@ -415,6 +435,17 @@ function eventText(event: ApplicationEvent) {
 }
 .artifact-actions {
   justify-content: flex-start;
+}
+.drawer-empty-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.drawer-empty-row :deep(.app-icon) {
+  flex-shrink: 0;
 }
 .timeline {
   padding-left: 20px;

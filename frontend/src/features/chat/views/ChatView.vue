@@ -10,6 +10,7 @@ import MessageList from '../components/MessageList.vue'
 import ConversationHistory from '../components/ConversationHistory.vue'
 import ChatWelcome from '../components/ChatWelcome.vue'
 import ChatToolbar from '../components/ChatToolbar.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
 import { useRunReplay } from '@/shared/composables/useRunReplay'
 import { useConversationChat } from '../composables/useConversationChat'
 import { optimizationContext } from '../optimizationContext'
@@ -410,33 +411,48 @@ async function remove(id: string) {
               {{ privacyWarning }}
               <RouterLink to="/settings/privacy">{{ uiText('Privacy settings') }}</RouterLink>
             </p>
-            <p v-if="typeof route.query.jobId === 'string'" class="helper-note">
-              {{
-                uiText(
-                  "The selected job and resume version are linked. Request matching or a targeted rewrite, then review each suggestion before accepting it. New job searches use the current request's conditions.",
-                )
-              }}
+            <div v-if="typeof route.query.jobId === 'string'" class="helper-note context-banner">
+              <HintDisclosure :summary="uiText('Linked context')" icon="link" variant="inline">
+                <p>
+                  {{
+                    uiText(
+                      "The selected job and resume version are linked. Request matching or a targeted rewrite, then review each suggestion before accepting it. New job searches use the current request's conditions.",
+                    )
+                  }}
+                </p>
+              </HintDisclosure>
               <RouterLink :to="'/jobs/' + encodeURIComponent(route.query.jobId)">{{
                 uiText('Back to job')
               }}</RouterLink>
-            </p>
-            <p v-if="typeof route.query.applicationId === 'string'" class="helper-note">
-              {{
-                uiText(
-                  'This application is linked. View progress or request a next-action update. Chat changes require your approval.',
-                )
-              }}
+            </div>
+            <div
+              v-if="typeof route.query.applicationId === 'string'"
+              class="helper-note context-banner"
+            >
+              <HintDisclosure :summary="uiText('Linked context')" icon="link" variant="inline">
+                <p>
+                  {{
+                    uiText(
+                      'This application is linked. View progress or request a next-action update. Chat changes require your approval.',
+                    )
+                  }}
+                </p>
+              </HintDisclosure>
               <RouterLink
                 :to="{ path: '/board', query: { application: route.query.applicationId } }"
                 >{{ uiText('Back to application') }}</RouterLink
               >
-            </p>
-            <p v-if="route.query.optimizationReportId" class="helper-note">
-              {{
-                uiText(
-                  'These rewrite suggestions are linked. Discussion reads saved results. A rewrite model runs only when you explicitly request regeneration. Select suggestions and approve them in chat, or confirm them on the resume page.',
-                )
-              }}
+            </div>
+            <div v-if="route.query.optimizationReportId" class="helper-note context-banner">
+              <HintDisclosure :summary="uiText('Linked context')" icon="link" variant="inline">
+                <p>
+                  {{
+                    uiText(
+                      'These rewrite suggestions are linked. Discussion reads saved results. A rewrite model runs only when you explicitly request regeneration. Select suggestions and approve them in chat, or confirm them on the resume page.',
+                    )
+                  }}
+                </p>
+              </HintDisclosure>
               <RouterLink
                 v-if="typeof route.query.resumeId === 'string'"
                 :to="{
@@ -449,19 +465,23 @@ async function remove(id: string) {
                 }"
                 >{{ uiText('View rewrite suggestions') }}</RouterLink
               >
-            </p>
-            <p v-if="route.query.diagnosisReportId" class="helper-note">
-              {{
-                uiText(
-                  'The diagnosis for the selected resume version is linked. Send a message to discuss it with AI.',
-                )
-              }}
+            </div>
+            <div v-if="route.query.diagnosisReportId" class="helper-note context-banner">
+              <HintDisclosure :summary="uiText('Linked context')" icon="link" variant="inline">
+                <p>
+                  {{
+                    uiText(
+                      'The diagnosis for the selected resume version is linked. Send a message to discuss it with AI.',
+                    )
+                  }}
+                </p>
+              </HintDisclosure>
               <RouterLink
                 v-if="typeof route.query.resumeId === 'string'"
                 :to="'/resumes/' + encodeURIComponent(route.query.resumeId)"
                 >{{ uiText('Back to resume') }}</RouterLink
               >
-            </p>
+            </div>
             <button
               v-if="hasMoreMessages"
               class="btn text older"
@@ -637,15 +657,23 @@ async function remove(id: string) {
               </select>
             </template>
           </Composer>
-          <p class="chat-footnote">
-            {{
-              mock
-                ? uiText('Mock scripted demo. Content is only visible on this page.')
-                : uiText(
-                    'History is saved on the server. Context includes up to 10 recent completed exchanges. Images are sent to the model for the current exchange only.',
-                  )
-            }}
-          </p>
+          <div class="chat-footnote">
+            <HintDisclosure
+              :summary="mock ? uiText('Mock demo') : uiText('Last 10 exchanges · Cloud synced')"
+              icon="info"
+              variant="inline"
+            >
+              <p>
+                {{
+                  mock
+                    ? uiText('Mock scripted demo. Content is only visible on this page.')
+                    : uiText(
+                        'History is saved on the server. Context includes up to 10 recent completed exchanges. Images are sent to the model for the current exchange only.',
+                      )
+                }}
+              </p>
+            </HintDisclosure>
+          </div>
         </div>
       </div>
       <aside v-if="panelOpen" class="chat-panel visible">
@@ -694,9 +722,17 @@ async function remove(id: string) {
   padding-bottom: 12px;
 }
 .chat-footnote {
+  display: flex;
+  justify-content: center;
   font-size: 12px;
   color: var(--muted-foreground);
-  text-align: center;
+}
+.context-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
 }
 @media (max-width: 1300px) {
   .persistent-chat:has(.chat-panel) {

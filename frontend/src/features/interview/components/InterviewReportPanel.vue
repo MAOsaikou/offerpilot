@@ -10,6 +10,10 @@ import { generateInterviewReport, getInterviewReport } from '@/shared/api/interv
 import { createReportLearningPlan } from '@/shared/api/learningPlans'
 import { useGenerationTasks } from '@/shared/stores/generationTasks'
 import { isActiveTask } from '@/shared/api/generationTasks'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 const props = defineProps<{ sessionId: string; canGenerate?: boolean; autoGenerate?: boolean }>()
 const cache = useQueryClient()
 const tasks = useGenerationTasks()
@@ -100,17 +104,22 @@ async function createPlan() {
       <p>{{ uiText('Could not load report task: {0}', [restoreError]) }}</p>
       <button class="btn" @click="restore">{{ uiText('Reload task') }}</button>
     </div>
-    <div v-else-if="inProgress" role="status" aria-live="polite">
-      <h3>{{ uiText('Generating interview report') }}</h3>
+    <div v-else-if="inProgress" role="status" aria-live="polite" class="form-stack">
+      <h3 class="report-status-head">
+        <AppIcon name="sparkles" anim="pulse" :size="18" />
+        {{ uiText('Generating interview report') }}
+      </h3>
       <progress :aria-label="uiText('Interview report progress')" />
       <p>{{ task?.stage || uiText('Submitting report task') }}</p>
-      <p class="helper-note">
-        {{
-          uiText(
-            'You can leave this page. Generation continues in the background. The report will appear automatically and be saved to interview history.',
-          )
-        }}
-      </p>
+      <HintDisclosure :summary="uiText('How it works')" icon="clock" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'You can leave this page. Generation continues in the background. The report will appear automatically and be saved to interview history.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
     </div>
     <div v-else-if="failure" role="alert">
       <h3>{{ uiText('Report generation failed') }}</h3>
@@ -135,9 +144,7 @@ async function createPlan() {
     </p>
     <template v-else-if="report.data.value && (hasReport || !canGenerate)">
       <InterviewReportCard :payload="report.data.value" inline />
-      <p class="helper-note">
-        {{ uiText('Your report is saved and available in interview history.') }}
-      </p>
+      <MetaBadges :items="[{ icon: 'cloud', label: uiText('Cloud synced'), tone: 'success' }]" />
       <InterviewPlanUpdatePanel :key="sessionId" :report-id="sessionId" />
       <div class="report-actions">
         <button
@@ -155,13 +162,16 @@ async function createPlan() {
         </button>
         <slot />
       </div>
-      <p class="helper-note">
-        {{
-          uiText(
-            'Save report gaps as a four-week learning plan with a link to this report. Repeated requests return the same plan.',
-          )
-        }}
-      </p>
+      <HintDisclosure :summary="uiText('Scoring & evidence notes')" icon="info" variant="subtle">
+        <p>{{ uiText('Your report is saved and available in interview history.') }}</p>
+        <p>
+          {{
+            uiText(
+              'Save report gaps as a four-week learning plan with a link to this report. Repeated requests return the same plan.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <p v-if="!report.data.value.recommendedLearning.length" role="status">
         {{ uiText('This report has no gaps that can become learning tasks.') }}
       </p>
@@ -170,15 +180,23 @@ async function createPlan() {
       }}</RouterLink>
       <p v-if="error" role="alert">{{ error }}</p>
     </template>
-    <div v-else>
-      <p>{{ uiText('The report has not been generated. Original answers are saved.') }}</p>
+    <VisualEmpty
+      v-else
+      kind="document"
+      :title="uiText('The report has not been generated. Original answers are saved.')"
+    >
       <button v-if="canGenerate" class="btn primary" @click="generate">
         {{ uiText('Generate interview report') }}
       </button>
-    </div>
+    </VisualEmpty>
   </section>
 </template>
 <style scoped>
+.report-status-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .interview-report {
   min-width: 0;
   overflow-wrap: anywhere;

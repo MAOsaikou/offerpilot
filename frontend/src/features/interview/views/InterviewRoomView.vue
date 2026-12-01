@@ -19,6 +19,9 @@ import { useQueryClient } from '@tanstack/vue-query'
 import InterviewJobContext from '@/shared/components/InterviewJobContext.vue'
 import PageHeading from '@/shared/components/PageHeading.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import {
   getInterview,
   postInterviewMetrics,
@@ -561,7 +564,10 @@ async function restoreTask() {
       :upload-failed="presenceUploadFailed"
     />
     <section v-if="session.generationSource === 'pending'" class="panel form-stack">
-      <h2>{{ uiText('Prepare your interview questions') }}</h2>
+      <h2 class="status-inline">
+        <AppIcon name="sparkles" :anim="generating ? 'pulse' : 'none'" :size="20" />
+        {{ uiText('Prepare your interview questions') }}
+      </h2>
       <p>
         {{
           uiText(
@@ -571,6 +577,7 @@ async function restoreTask() {
         }}
       </p>
       <button class="btn primary" :disabled="generating" @click="generateQuestions">
+        <AppIcon v-if="generating" name="refresh" anim="spin" :size="16" />
         {{ generating ? uiText('Generating questions…') : uiText('Generate interview questions') }}
       </button>
     </section>
@@ -616,7 +623,11 @@ async function restoreTask() {
           class="interview-avatar"
           :class="{ 'is-active': speaking || askingFollowUp || scoring }"
         >
-          <AppIcon name="interviews" :size="38" />
+          <AppIcon
+            name="interviews"
+            :size="38"
+            :anim="speaking || askingFollowUp || scoring ? 'pulse' : 'none'"
+          />
         </div>
         <h2 :key="session.questionIndex" class="question-text">{{ current?.questionText }}</h2>
         <p class="subtle">
@@ -643,7 +654,8 @@ async function restoreTask() {
             {{ uiText('Read follow-up aloud') }}
           </button>
         </div>
-        <p v-else-if="askingFollowUp" class="subtle" role="status">
+        <p v-else-if="askingFollowUp" class="subtle status-inline" role="status">
+          <AppIcon name="refresh" anim="spin" :size="15" />
           {{ uiText('The interviewer is preparing a follow-up based on your answer…') }}
         </p>
         <div v-if="synthesisSupported" class="voice-controls">
@@ -686,6 +698,7 @@ async function restoreTask() {
             :disabled="busy || finishing || !canListen || answer.length >= 12000"
             @click="speech.toggleListening"
           >
+            <AppIcon name="mic" :anim="listening ? 'pulse' : 'none'" :size="16" />
             {{
               finishing
                 ? uiText('Finishing dictation…')
@@ -735,13 +748,20 @@ async function restoreTask() {
           {{ interimText }}
         </p>
         <p v-if="unsupportedReason" class="helper-note">{{ unsupportedReason }}</p>
-        <p v-if="recognitionSupported" class="helper-note">
-          {{
-            uiText(
-              "Speech recognition is provided by your browser and may use the browser vendor's online services. OfferPilot does not receive or store audio; saving submits answer text only.",
-            )
-          }}
-        </p>
+        <div v-if="recognitionSupported" class="form-stack">
+          <MetaBadges
+            :items="[{ icon: 'mic', label: uiText('Text saved only'), tone: 'success' }]"
+          />
+          <HintDisclosure :summary="uiText('Voice & camera notes')" icon="mic" variant="subtle">
+            <p>
+              {{
+                uiText(
+                  "Speech recognition is provided by your browser and may use the browser vendor's online services. OfferPilot does not receive or store audio; saving submits answer text only.",
+                )
+              }}
+            </p>
+          </HintDisclosure>
+        </div>
         <p v-if="speechError" class="helper-note" role="status">{{ speechError }}</p>
         <p v-if="answer.length >= 12000" class="helper-note">
           {{ uiText('Your answer has reached the length limit. Edit it to continue.') }}
@@ -830,13 +850,15 @@ async function restoreTask() {
             }}
           </button>
         </div>
-        <p class="helper-note">
-          {{
-            uiText(
-              'Drafts are saved to the server when you save, change questions or return to the list. Save before refreshing.',
-            )
-          }}
-        </p>
+        <HintDisclosure :summary="uiText('How storage works')" icon="cloud" variant="subtle">
+          <p>
+            {{
+              uiText(
+                'Drafts are saved to the server when you save, change questions or return to the list. Save before refreshing.',
+              )
+            }}
+          </p>
+        </HintDisclosure>
       </form>
     </template>
     <template v-else>
@@ -873,13 +895,19 @@ async function restoreTask() {
         </section>
         <aside class="panel form-stack" style="align-self: start">
           <h2>{{ uiText('STAR story library') }}</h2>
-          <p class="subtle">
-            {{
-              uiText(
-                'Save answers with sufficient STAR details for future practice. Saving requires your confirmation; nothing is added automatically.',
-              )
-            }}
-          </p>
+          <HintDisclosure
+            :summary="uiText('Scoring & evidence notes')"
+            icon="book"
+            variant="subtle"
+          >
+            <p>
+              {{
+                uiText(
+                  'Save answers with sufficient STAR details for future practice. Saving requires your confirmation; nothing is added automatically.',
+                )
+              }}
+            </p>
+          </HintDisclosure>
           <p v-if="starMessage" class="success-banner" role="status">{{ starMessage }}</p>
           <p v-if="starLoading" role="status">{{ uiText('Loading STAR candidates…') }}</p>
           <div v-else-if="starError" role="alert">
@@ -888,9 +916,11 @@ async function restoreTask() {
               {{ uiText('Reload candidates') }}
             </button>
           </div>
-          <div v-else-if="!starCandidates.length" class="helper-note">
-            {{ uiText('No candidates in this practice have at least 3 STAR elements.') }}
-          </div>
+          <VisualEmpty
+            v-else-if="!starCandidates.length"
+            kind="interview"
+            :title="uiText('No candidates in this practice have at least 3 STAR elements.')"
+          />
           <article v-for="item in starCandidates" :key="item.questionIndex" class="answer-card">
             <h3>
               {{ uiText('Question {0} · {1}/4 STAR', [item.questionIndex + 1, item.starCount]) }}
@@ -1013,5 +1043,10 @@ async function restoreTask() {
 }
 .speech-subtitle {
   overflow-wrap: anywhere;
+}
+.status-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 </style>

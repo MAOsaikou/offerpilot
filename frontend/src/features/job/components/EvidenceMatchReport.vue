@@ -3,6 +3,7 @@ import { formatDisplay, formatNumber, language, translate as uiText } from '@/sh
 
 import { computed, ref, nextTick } from 'vue'
 import { RouterLink } from 'vue-router'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
 import { useBoard } from '@/shared/composables/useBoard'
 import type { EvidenceMatch, MatchRequirement } from '@/shared/types/jobs'
 const props = defineProps<{ payload: unknown }>()
@@ -113,13 +114,15 @@ const excerpt = computed(() => {
       }}</span>
     </div>
     <p>{{ data.summary }}</p>
-    <p class="helper-note">
-      {{
-        uiText(
-          "This score uses extracted requirements: explicit evidence counts as 1, partial as 0.5 and missing as 0. It is not a hiring probability or proof of ability. Review the full requirements on the company's website.",
-        )
-      }}
-    </p>
+    <HintDisclosure :summary="uiText('Match analysis notes')" icon="info" variant="inline">
+      <p>
+        {{
+          uiText(
+            "This score uses extracted requirements: explicit evidence counts as 1, partial as 0.5 and missing as 0. It is not a hiring probability or proof of ability. Review the full requirements on the company's website.",
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <section class="coverage-summary" :aria-label="uiText('Job requirement evidence coverage')">
       <div class="coverage-counts">
         <span v-for="item in coverage" :key="item.status" :data-status="item.status">
@@ -210,27 +213,29 @@ const excerpt = computed(() => {
         >{{ excerpt.after }}
       </p>
     </section>
-    <p class="subtle">
-      {{
-        uiText('Generated {0} · Model {1}', [
-          new Date(data.createdAt).toLocaleString(language),
-          data.model,
-        ])
-      }}<template v-if="data.durationMs != null">
+    <HintDisclosure :summary="uiText('Details')" icon="clock" variant="inline">
+      <p>
         {{
-          uiText('· Generation took {0} seconds', [
-            formatNumber(data.durationMs / 1000, {
-              minimumFractionDigits: 2,
-              maximumFractionDigits: 2,
-            }),
+          uiText('Generated {0} · Model {1}', [
+            new Date(data.createdAt).toLocaleString(language),
+            data.model,
           ])
-        }}</template
-      >{{
-        uiText(
-          '. This report keeps the materials as they were. Later resume edits do not change it.',
-        )
-      }}
-    </p>
+        }}<template v-if="data.durationMs != null">
+          {{
+            uiText('· Generation took {0} seconds', [
+              formatNumber(data.durationMs / 1000, {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2,
+              }),
+            ])
+          }}</template
+        >{{
+          uiText(
+            '. This report keeps the materials as they were. Later resume edits do not change it.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
   </article>
 </template>
 <style scoped>

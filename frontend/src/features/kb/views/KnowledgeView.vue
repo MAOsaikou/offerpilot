@@ -10,6 +10,9 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import PageHeading from '@/shared/components/PageHeading.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { useWorkspace } from '@/shared/stores/workspace'
 import { downloadBlob, downloadText } from '@/shared/utils/download'
 import { sessionRevision } from '@/shared/utils/authSession'
@@ -268,16 +271,32 @@ function exportLocal() {
         )
       "
     />
-    <div class="helper-note">
-      {{
-        uiText(
-          "Notes belong to the current account's knowledge library and may be cited in interview and growth guidance. Sign in to the same account across devices. Guest notes belong to the original guest identity.",
-        )
-      }}
-    </div>
+    <HintDisclosure
+      :summary="uiText('Storage & privacy')"
+      icon="cloud"
+      variant="subtle"
+      :badges="[{ icon: 'cloud', label: uiText('Cloud synced'), tone: 'primary' }]"
+    >
+      <p>
+        {{
+          uiText(
+            "Notes belong to the current account's knowledge library and may be cited in interview and growth guidance. Sign in to the same account across devices. Guest notes belong to the original guest identity.",
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <section class="panel form-stack" :aria-label="uiText('Upload knowledge resource')">
+      <MetaBadges
+        :items="[
+          { icon: 'file', label: uiText('Format & limits'), tone: 'neutral' },
+          { icon: 'upload', label: uiText('Up to 10 MB'), tone: 'neutral' },
+          { icon: 'book', label: uiText('Up to 10 pages / PDF'), tone: 'neutral' },
+          { icon: 'database', label: uiText('First 30k chars indexed'), tone: 'primary' },
+        ]"
+      />
       <div class="card-footer">
         <button class="btn primary" :disabled="busy" @click="fileInput?.click()">
+          <AppIcon name="upload" :size="16" />
           {{ uploading ? uiText('Uploading and extracting…') : uiText('Upload resource') }}
         </button>
         <input
@@ -289,19 +308,23 @@ function exportLocal() {
           hidden
           @change="upload"
         />
-        <span class="helper-note">{{
-          uiText(
-            'PDF / MD / TXT, up to 10 MB each. PDFs must contain selectable text and have no more than 10 pages.',
-          )
-        }}</span>
       </div>
-      <p class="helper-note">
-        {{
-          uiText(
-            'Defaults to Technical learning; edit the category after uploading. Only the first 30,000 characters are indexed. The full original file is retained.',
-          )
-        }}
-      </p>
+      <HintDisclosure :summary="uiText('Upload & indexing rules')" icon="info" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'PDF / MD / TXT, up to 10 MB each. PDFs must contain selectable text and have no more than 10 pages.',
+            )
+          }}
+        </p>
+        <p>
+          {{
+            uiText(
+              'Defaults to Technical learning; edit the category after uploading. Only the first 30,000 characters are indexed. The full original file is retained.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
     </section>
     <section
       v-if="localNotes.length"
@@ -385,21 +408,16 @@ function exportLocal() {
               ])
             }}
           </p>
-          <div v-if="!notes.data.value?.items.length" class="empty-state">
-            <AppIcon name="kb" :size="40" />
-            <h2>
-              {{
-                queryText
-                  ? uiText('No matching notes')
-                  : uiText('Save your first piece of knowledge')
-              }}
-            </h2>
-            <p>
-              {{
-                uiText('Record a problem you solved, a project experience or an interview insight.')
-              }}
-            </p>
-          </div>
+          <VisualEmpty
+            v-if="!notes.data.value?.items.length"
+            :kind="queryText ? 'search' : 'knowledge'"
+            :title="
+              queryText ? uiText('No matching notes') : uiText('Save your first piece of knowledge')
+            "
+            :description="
+              uiText('Record a problem you solved, a project experience or an interview insight.')
+            "
+          />
           <article v-for="note in notes.data.value?.items" :key="note.id" class="answer-card">
             <div class="section-heading">
               <h3 class="break-words">{{ note.title }}</h3>
@@ -411,7 +429,13 @@ function exportLocal() {
                 note.sourceFilename
               }}</span>
             </div>
-            <p v-if="note.indexError" class="error-banner" role="alert">{{ note.indexError }}</p>
+            <p
+              v-if="note.indexError"
+              :class="note.indexStatus === 'FAILED' ? 'error-banner' : 'helper-note'"
+              :role="note.indexStatus === 'FAILED' ? 'alert' : 'status'"
+            >
+              {{ note.indexError }}
+            </p>
             <p v-if="note.sourceTruncated" class="helper-note">
               {{
                 uiText(

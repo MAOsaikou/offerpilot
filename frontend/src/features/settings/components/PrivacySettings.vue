@@ -2,6 +2,9 @@
 import { localizedText, translate as uiText } from '@/shared/utils/language'
 
 import { onMounted, ref } from 'vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
 import { getPrivacySettings, savePrivacySettings } from '@/shared/api/privacy-settings'
 const enabled = ref(true)
 const loaded = ref(false)
@@ -45,19 +48,31 @@ onMounted(load)
         uiText('Mask personal data before sending to models (on by default)')
       }}</span></label
     >
-    <p class="subtle">
-      {{
-        uiText(
-          'Mainland Chinese mobile numbers, valid 18-digit national ID numbers, emails and street addresses with house numbers are replaced with placeholders before model use and restored in replies. Originals remain on the server. Names, places without house numbers and image pixels are not masked.',
-        )
-      }}
-    </p>
-    <p v-if="loaded && !enabled" class="helper-note">
-      {{
+    <MetaBadges
+      :items="[
+        { icon: 'check-circle', label: uiText('Mobile number'), tone: 'success' },
+        { icon: 'check-circle', label: uiText('ID number'), tone: 'success' },
+        { icon: 'check-circle', label: uiText('Email'), tone: 'success' },
+        { icon: 'check-circle', label: uiText('Street address'), tone: 'success' },
+        { icon: 'alert', label: uiText('Not masked: names & images'), tone: 'warn' },
+      ]"
+    />
+    <HintDisclosure :summary="uiText('Privacy & masking details')" icon="shield" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Mainland Chinese mobile numbers, valid 18-digit national ID numbers, emails and street addresses with house numbers are replaced with placeholders before model use and restored in replies. Originals remain on the server. Names, places without house numbers and image pixels are not masked.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
+    <p v-if="loaded && !enabled" class="helper-note inline-icon-note">
+      <AppIcon name="alert" :size="15" />
+      <span>{{
         uiText(
           'When off, this text may be sent unchanged to models. Detected contact details, ID numbers or home addresses trigger a risk notice.',
         )
-      }}
+      }}</span>
     </p>
     <p v-if="busy" role="status">{{ uiText('Syncing privacy settings…') }}</p>
     <p v-if="status" class="success-banner" role="status">{{ status }}</p>
@@ -66,3 +81,15 @@ onMounted(load)
     </p>
   </div>
 </template>
+<style scoped>
+.inline-icon-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.inline-icon-note :deep(svg) {
+  flex-shrink: 0;
+  margin-top: 3px;
+  color: var(--warning);
+}
+</style>

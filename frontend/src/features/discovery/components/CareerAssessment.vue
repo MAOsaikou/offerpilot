@@ -4,6 +4,9 @@ import { formatDisplay, translate as uiText } from '@/shared/utils/language'
 import { assessmentQuestionText } from '@/shared/utils/assessmentText'
 
 import BackgroundTaskStatus from '@/shared/components/BackgroundTaskStatus.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
 
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -229,20 +232,28 @@ async function restoreTask() {
     </div>
 
     <template v-if="phase === 'chat'">
-      <p class="subtle">
-        {{
-          uiText(
-            'No need to answer 60 questions. Answer a few questions about yourself, one at a time. AI will suggest Holland interests and personality traits for you to confirm or adjust.',
-          )
-        }}
-      </p>
-      <p class="subtle">
-        {{
-          uiText(
-            'Seven core questions, with up to five follow-ups for brief or unclear answers. No more than 12 exchanges in total.',
-          )
-        }}
-      </p>
+      <MetaBadges
+        :items="[
+          { icon: 'check-circle', label: uiText('Auto-saved'), tone: 'success' },
+          { icon: 'info', label: uiText('Not a clinical scale') },
+        ]"
+      />
+      <HintDisclosure :summary="uiText('How it works')" icon="help" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'No need to answer 60 questions. Answer a few questions about yourself, one at a time. AI will suggest Holland interests and personality traits for you to confirm or adjust.',
+            )
+          }}
+        </p>
+        <p>
+          {{
+            uiText(
+              'Seven core questions, with up to five follow-ups for brief or unclear answers. No more than 12 exchanges in total.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <ol class="transcript">
         <li v-for="{ question, index } in transcript" :key="index">
           <p class="bubble ask">{{ question }}</p>
@@ -289,23 +300,33 @@ async function restoreTask() {
           :aria-busy="busy"
           @click="infer"
         >
+          <AppIcon v-if="busy" name="refresh" anim="spin" :size="16" />
           {{ busy ? uiText('Analyzing…') : uiText('Generate my profile') }}
         </button>
       </div>
     </template>
 
     <template v-else-if="phase === 'confirm'">
-      <p class="helper-note">
-        {{
-          state?.inference?.source === 'rule'
-            ? uiText(
-                'AI is unavailable. This preliminary profile uses keyword rules. Please review it carefully.',
-              )
-            : uiText(
-                'AI inferred this profile from your words. It may be inaccurate. Adjust scores and edit traits before confirming.',
-              )
-        }}
-      </p>
+      <HintDisclosure
+        :summary="
+          state?.inference?.source === 'rule' ? uiText('Rule-based fallback') : uiText('Tips')
+        "
+        :icon="state?.inference?.source === 'rule' ? 'alert' : 'sparkles'"
+        :variant="state?.inference?.source === 'rule' ? 'warn' : 'subtle'"
+        :default-open="state?.inference?.source === 'rule'"
+      >
+        <p>
+          {{
+            state?.inference?.source === 'rule'
+              ? uiText(
+                  'AI is unavailable. This preliminary profile uses keyword rules. Please review it carefully.',
+                )
+              : uiText(
+                  'AI inferred this profile from your words. It may be inaccurate. Adjust scores and edit traits before confirming.',
+                )
+          }}
+        </p>
+      </HintDisclosure>
       <p v-if="state?.inference?.summary" class="assessment-summary">
         {{ state.inference.summary }}
       </p>

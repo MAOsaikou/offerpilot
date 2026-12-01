@@ -11,6 +11,8 @@ import { computed, ref } from 'vue'
 import { useRouter, RouterLink } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { listResumes } from '@/shared/api/resumes'
 import { useWorkspace, learningTasks } from '@/shared/stores/workspace'
 import { useBoard } from '@/shared/composables/useBoard'
@@ -61,16 +63,37 @@ const today = computed(() =>
 )
 const suggestions = computed(() => [
   {
+    icon: 'discover',
     label: uiText('Explore career direction'),
     text: uiText('Help me find suitable career directions'),
   },
   {
+    icon: 'resumes',
     label: uiText('Improve project experience'),
     text: uiText('Help me improve the project experience on my resume'),
   },
   {
+    icon: 'interviews',
     label: uiText('Prepare for your next interview'),
     text: uiText('Help me prepare for a technical interview'),
+  },
+])
+const progressBadges = computed(() => [
+  {
+    icon: 'check-circle',
+    label: uiText('{0} / {1} growth actions', [workspace.state.tasks.length, learningTasks.length]),
+    tone:
+      workspace.state.tasks.length === learningTasks.length
+        ? ('success' as const)
+        : ('neutral' as const),
+  },
+  {
+    icon: 'resumes',
+    label: uiText('Resumes: {0}', [resumeCount.value ?? '—']),
+  },
+  {
+    icon: 'interviews',
+    label: uiText('Interviews: {0}', [workspace.state.interviews.length]),
   },
 ])
 const toolkit = computed(() => [
@@ -126,6 +149,7 @@ function send() {
           :style="{ '--i': index + 2 }"
           @click="prompt = item.text"
         >
+          <AppIcon :name="item.icon" :size="14" />
           {{ item.label }}
         </button>
       </div>
@@ -176,9 +200,15 @@ function send() {
           >
           <AppIcon name="arrow" :size="18" />
         </RouterLink>
-        <p v-if="!dueActions.length" class="subtle">
-          {{ uiText('No actions are due today. Set a next step and date in application details.') }}
-        </p>
+        <VisualEmpty
+          v-if="!dueActions.length"
+          kind="route"
+          class="dashboard-empty"
+          :title="uiText('No actions due today')"
+          :description="
+            uiText('No actions are due today. Set a next step and date in application details.')
+          "
+        />
       </template>
     </section>
 
@@ -193,19 +223,7 @@ function send() {
         <div class="focus-progress" role="presentation">
           <div :style="{ width: progress + '%' }" />
         </div>
-        <p class="subtle">
-          {{
-            uiText(
-              '{0} of {1} growth actions completed. {2} resumes and {3} interview practice sessions.',
-              [
-                workspace.state.tasks.length,
-                learningTasks.length,
-                resumeCount ?? '—',
-                workspace.state.interviews.length,
-              ],
-            )
-          }}
-        </p>
+        <MetaBadges :items="progressBadges" />
         <RouterLink to="/career" class="next-action">
           <span class="next-dot" aria-hidden="true" />
           <span>{{
@@ -221,6 +239,7 @@ function send() {
               <h3>{{ entry.title }}</h3>
               <small>{{ entry.desc }}</small>
             </div>
+            <AppIcon name="arrow" :size="16" class="toolkit-arrow" />
           </RouterLink>
         </div>
       </section>
@@ -243,19 +262,18 @@ function send() {
           </div>
           <AppIcon name="arrow" :size="16"
         /></RouterLink>
-        <div
+        <VisualEmpty
           v-if="!board.query.isPending.value && !board.query.isError.value && !savedJobs.length"
-          class="empty-state"
+          kind="search"
+          :title="uiText('No saved jobs yet')"
+          :description="
+            uiText(
+              'No saved jobs yet. Search real listings from company websites and save one to start tracking it.',
+            )
+          "
         >
-          <p>
-            {{
-              uiText(
-                'No saved jobs yet. Search real listings from company websites and save one to start tracking it.',
-              )
-            }}
-          </p>
           <RouterLink to="/jobs" class="btn">{{ uiText('Search jobs') }}</RouterLink>
-        </div>
+        </VisualEmpty>
       </section>
     </div>
   </section>
@@ -404,6 +422,19 @@ function send() {
 }
 .toolkit {
   margin-top: 8px;
+}
+.toolkit-arrow {
+  color: var(--muted-foreground);
+  transition:
+    transform var(--dur-mid) var(--ease-out),
+    color var(--dur-fast);
+}
+.toolkit .list-row:hover .toolkit-arrow {
+  color: var(--primary);
+  transform: translateX(3px);
+}
+.dashboard-empty {
+  padding: 16px 12px;
 }
 @media (max-width: 1000px) {
   .route-section {

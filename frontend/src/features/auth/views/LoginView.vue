@@ -8,6 +8,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { RouterLink } from 'vue-router'
 import BrandMark from '@/shared/components/BrandMark.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
 import { useAuthStore } from '@/shared/stores/auth'
 
 const auth = useAuthStore()
@@ -160,13 +162,20 @@ function switchMode() {
             <span v-if="demoLoading" class="spinner" aria-hidden="true" />
             {{ demoLoading ? uiText('Opening demo account…') : uiText('Try the demo account') }}
           </button>
-          <p class="subtle">
+          <MetaBadges
+            :items="[
+              { icon: 'sparkles', label: uiText('Fictional data') },
+              { icon: 'clock', label: uiText('Temporary sandbox') },
+              { icon: 'shield', label: uiText('No personal info'), tone: 'warn' },
+            ]"
+          />
+          <HintDisclosure variant="inline" :summary="uiText('Details')">
             {{
               uiText(
                 'Explore a fictional job search with prepared resumes, applications and interview records. This public demo is temporary. Please do not enter personal information.',
               )
             }}
-          </p>
+          </HintDisclosure>
           <p class="or-divider" aria-hidden="true">
             <span>{{ uiText('Or sign in with email') }}</span>
           </p>
@@ -276,13 +285,19 @@ function switchMode() {
               )
             }}
           </p>
-          <p class="subtle">
+          <MetaBadges
+            :items="[
+              { icon: 'clock', label: uiText('30-day guest access') },
+              { icon: 'laptop', label: uiText('Browser-local credentials') },
+            ]"
+          />
+          <HintDisclosure variant="inline" :summary="uiText('Guest access details')">
             {{
               uiText(
                 'Guest access lasts 30 days. Creating an account does not migrate guest data. Clearing browser data permanently removes guest access credentials.',
               )
             }}
-          </p>
+          </HintDisclosure>
           <RouterLink to="/staff/login" class="secondary-link">
             <AppIcon name="headset" :size="16" /> {{ uiText('Staff sign-in #2') }}
           </RouterLink>

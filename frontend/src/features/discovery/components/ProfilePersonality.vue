@@ -4,6 +4,8 @@ import { computed } from 'vue'
 import { localizedText, translate as uiText } from '@/shared/utils/language'
 
 import { ref, watch, onBeforeUnmount } from 'vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import {
   confirmCareerAssessment,
   type AssessmentConfirmed,
@@ -78,24 +80,27 @@ async function save() {
 </script>
 
 <template>
-  <div v-if="!assessment" class="form-stack">
-    <p class="subtle">
-      {{
-        uiText(
-          'No personality and interest profile has been confirmed. Answer a few questions, then confirm or adjust the results.',
-        )
-      }}
-    </p>
+  <VisualEmpty
+    v-if="!assessment"
+    kind="route"
+    :title="
+      uiText(
+        'No personality and interest profile has been confirmed. Answer a few questions, then confirm or adjust the results.',
+      )
+    "
+  >
     <a class="btn" href="#career-assessment">{{ uiText('Start or resume career assessment') }}</a>
-  </div>
+  </VisualEmpty>
   <form v-else-if="editing && draft" class="form-stack" @submit.prevent="save">
-    <p class="subtle">
-      {{
-        uiText(
-          'Interest dimensions range from 0 to 100 and cannot all be equal. Saving changes reconfirms the assessment profile.',
-        )
-      }}
-    </p>
+    <HintDisclosure :summary="uiText('Tips')" icon="sliders" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Interest dimensions range from 0 to 100 and cannot all be equal. Saving changes reconfirms the assessment profile.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <div class="score-grid">
       <label v-for="dimension in dimensions" :key="dimension.key" class="field">
         {{ dimension.key }} · {{ dimension.label }}
@@ -203,13 +208,15 @@ async function save() {
         ])
       }}
     </p>
-    <p class="subtle">
-      {{
-        uiText(
-          'Conversational inferences are for exploration, not a standardized psychological assessment. Your adjustments inform future career recommendations.',
-        )
-      }}
-    </p>
+    <HintDisclosure :summary="uiText('Not a clinical scale')" icon="info" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Conversational inferences are for exploration, not a standardized psychological assessment. Your adjustments inform future career recommendations.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <button type="button" class="btn" @click="startEdit">
       {{ uiText('Edit personality and constraints') }}
     </button>

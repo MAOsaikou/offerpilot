@@ -9,6 +9,8 @@ import { RouterLink } from 'vue-router'
 import type { AssessmentConfirmed, CareerProfile } from '@/shared/api/career'
 import PageHeading from '@/shared/components/PageHeading.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
 import { useCareerProfile } from '@/shared/composables/useCareerProfile'
 import CareerAssessment from '../components/CareerAssessment.vue'
 import CareerQuestionnaire from '../components/CareerQuestionnaire.vue'
@@ -144,17 +146,32 @@ function choose(role: string) {
               @input="saveProfile()"
           /></label>
         </div>
-        <p class="subtle">
-          {{
-            uiText(
-              'Text edits save automatically. If saving fails, your draft stays on this page. Click retry.',
-            )
-          }}
-        </p>
+        <MetaBadges
+          :items="[
+            { icon: 'check-circle', label: uiText('Auto-saved'), tone: 'success' },
+            { icon: 'cloud', label: uiText('Cloud synced') },
+          ]"
+        />
+        <HintDisclosure :summary="uiText('How storage works')" icon="info" variant="subtle">
+          <p>
+            {{
+              uiText(
+                'Text edits save automatically. If saving fails, your draft stays on this page. Click retry.',
+              )
+            }}
+          </p>
+        </HintDisclosure>
       </section>
-      <aside class="panel form-stack">
-        <span class="stat-icon"><AppIcon name="discover" /></span>
-        <h2>{{ uiText('There is no single right answer') }}</h2>
+      <aside class="panel form-stack reflection-guide">
+        <div class="reflection-head">
+          <span class="stat-icon reflection-icon"><AppIcon name="lightbulb" /></span>
+          <div class="reflection-title-group">
+            <h2>{{ uiText('There is no single right answer') }}</h2>
+            <MetaBadges
+              :items="[{ icon: 'database', label: uiText('Syncs to memory'), tone: 'primary' }]"
+            />
+          </div>
+        </div>
         <p class="subtle">
           {{
             uiText(
@@ -162,13 +179,15 @@ function choose(role: string) {
             )
           }}
         </p>
-        <div class="helper-note">
-          {{
-            uiText(
-              'When long-term memory is enabled, your goal, city, major and interest code are synced to memory. Existing memories only fill empty fields. Manage or disable memory in settings.',
-            )
-          }}
-        </div>
+        <HintDisclosure :summary="uiText('Memory sync details')" icon="database" variant="subtle">
+          <p>
+            {{
+              uiText(
+                'When long-term memory is enabled, your goal, city, major and interest code are synced to memory. Existing memories only fill empty fields. Manage or disable memory in settings.',
+              )
+            }}
+          </p>
+        </HintDisclosure>
         <RouterLink to="/career" class="btn">{{ uiText('Turn direction into action') }}</RouterLink>
       </aside>
     </div>
@@ -369,6 +388,24 @@ function choose(role: string) {
 }
 #career-assessment {
   scroll-margin-top: 24px;
+}
+.reflection-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.reflection-icon {
+  flex-shrink: 0;
+  background: var(--primary-tint);
+  color: var(--primary);
+}
+.reflection-title-group {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.reflection-guide .btn {
+  margin-top: auto;
 }
 @media (max-width: 700px) {
   .profile-panels {

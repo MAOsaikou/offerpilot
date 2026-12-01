@@ -17,6 +17,9 @@ import { RouterLink, useRoute } from 'vue-router'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import JobSourceBadge from '@/shared/components/JobSourceBadge.vue'
 import PageHeading from '@/shared/components/PageHeading.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import CardRenderer from '@/widgets/CardRenderer/CardRenderer.vue'
 import LegacyJobDetail from '../components/LegacyJobDetail.vue'
 import JobEvalReport from '../components/JobEvalReport.vue'
@@ -373,23 +376,27 @@ async function restoreTask(taskId: string) {
         <p class="prose-content">
           {{ job.data.value.requirement || uiText('Not provided #2') }}
         </p>
-        <p class="helper-note">
-          {{
-            uiText(
-              'Jobs may change or close. Check the company website. Saved jobs and board stages are stored on the server; no application is submitted for you.',
-            )
-          }}
-        </p>
+        <HintDisclosure :summary="uiText('Important notice')" icon="info" variant="inline">
+          <p>
+            {{
+              uiText(
+                'Jobs may change or close. Check the company website. Saved jobs and board stages are stored on the server; no application is submitted for you.',
+              )
+            }}
+          </p>
+        </HintDisclosure>
       </div>
       <section class="panel form-stack">
         <h2>{{ uiText('How well does your resume fit this job?') }}</h2>
-        <p class="subtle">
-          {{
-            uiText(
-              'Select a parsed, saved resume version. Analysis uses that version and the job content and usually takes tens of seconds.',
-            )
-          }}
-        </p>
+        <HintDisclosure :summary="uiText('Match analysis notes')" icon="info" variant="inline">
+          <p>
+            {{
+              uiText(
+                'Select a parsed, saved resume version. Analysis uses that version and the job content and usually takes tens of seconds.',
+              )
+            }}
+          </p>
+        </HintDisclosure>
         <p v-if="resumes.isPending.value" role="status">{{ uiText('Loading resumes… #2') }}</p>
         <div v-else-if="resumes.isError.value" class="error-banner" role="alert">
           {{ formatDisplay(resumes.error.value?.message)
@@ -405,13 +412,21 @@ async function restoreTask(taskId: string) {
               <option value="PRO">{{ uiText('Deep') }}</option>
             </select></label
           >
-          <p v-if="modelTier === 'PRO'" class="helper-note">
-            {{
-              uiText(
-                'Deep mode is slower. Generation and evidence checks may take up to 3 minutes.',
-              )
-            }}
-          </p>
+          <HintDisclosure
+            v-if="modelTier === 'PRO'"
+            :summary="uiText('Match analysis notes')"
+            icon="clock"
+            variant="warn"
+            :badges="[{ icon: 'clock', label: uiText('Up to 3 min in deep mode'), tone: 'warn' }]"
+          >
+            <p>
+              {{
+                uiText(
+                  'Deep mode is slower. Generation and evidence checks may take up to 3 minutes.',
+                )
+              }}
+            </p>
+          </HintDisclosure>
           <div class="match-selectors">
             <label class="field"
               >{{ uiText('Resume')
@@ -559,8 +574,9 @@ async function restoreTask(taskId: string) {
             {{ matchBlockedReason }}
           </p>
         </template>
-        <p v-if="busy" class="helper-note" role="status">
-          {{
+        <p v-if="busy" class="helper-note status-inline" role="status">
+          <AppIcon name="refresh" :size="16" anim="spin" />
+          <span>{{
             uiText(
               '{0} · Waiting {1} seconds. The report saves automatically. After leaving this page, check match history for the result.',
               [
@@ -570,7 +586,7 @@ async function restoreTask(taskId: string) {
                 elapsed,
               ],
             )
-          }}
+          }}</span>
         </p>
         <p v-if="cancelled" role="status">
           {{ uiText('Matching canceled. You can generate another report.') }}
@@ -603,9 +619,11 @@ async function restoreTask(taskId: string) {
         <p v-else-if="history.isError.value" class="error-banner" role="alert">
           {{ formatDisplay(history.error.value?.message) }}
         </p>
-        <p v-else-if="!history.data.value?.length" class="subtle">
-          {{ uiText('No match reports yet. Generate one to revisit it here.') }}
-        </p>
+        <VisualEmpty
+          v-else-if="!history.data.value?.length"
+          kind="search"
+          :title="uiText('No match reports yet. Generate one to revisit it here.')"
+        />
         <div v-for="item in history.data.value" :key="item.id" class="card-footer">
           <span
             >{{ item.resumeTitle || uiText('Resume matching') }} ·
@@ -649,6 +667,11 @@ async function restoreTask(taskId: string) {
 }
 .page-stack {
   overflow-wrap: anywhere;
+}
+.status-inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 @media (max-width: 600px) {
   .match-selectors {

@@ -5,6 +5,9 @@ import { localizedText, language, translate as uiText } from '@/shared/utils/lan
 
 import { onBeforeUnmount, ref, watch } from 'vue'
 import { useAuthStore } from '@/shared/stores/auth'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import {
   getProfileSuggestions,
   decideProfileSuggestion,
@@ -103,13 +106,18 @@ onBeforeUnmount(() => {
     :aria-label="uiText('Profile update suggestions')"
   >
     <h2>{{ uiText('Profile suggestions from your materials') }}</h2>
-    <p>
-      {{
-        uiText(
-          'Existing materials are organized automatically but enter your profile only after confirmation. Select skills you agree with. Repository languages and interview feedback do not establish proficiency.',
-        )
-      }}
-    </p>
+    <MetaBadges
+      :items="[{ icon: 'check-circle', label: uiText('Confirm before use'), tone: 'primary' }]"
+    />
+    <HintDisclosure :summary="uiText('How it works')" icon="info" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Existing materials are organized automatically but enter your profile only after confirmation. Select skills you agree with. Repository languages and interview feedback do not establish proficiency.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <p v-if="!online" role="status">
       {{ uiText('You are offline. Load and confirm suggestions when connected.') }}
     </p>
@@ -118,13 +126,15 @@ onBeforeUnmount(() => {
     </button>
     <p v-if="loading" role="status">{{ uiText('Loading material suggestions…') }}</p>
     <p v-if="error" role="alert">{{ error }}</p>
-    <p v-if="!loading && !error && !items.length">
-      {{
+    <VisualEmpty
+      v-if="!loading && !error && !items.length"
+      kind="inbox"
+      :title="
         uiText(
           'No suggestions yet. Save a resume, complete an interview report or refresh GitHub evidence, then check again.',
         )
-      }}
-    </p>
+      "
+    />
     <article v-for="item in items" :key="item.id" class="form-stack profile-suggestion">
       <h3>{{ labels[item.sourceType] }} · {{ statuses[item.status] }}</h3>
       <p class="subtle">

@@ -7,6 +7,8 @@ import AppIcon from '@/shared/components/AppIcon.vue'
 import GenerationProgressDock from '@/shared/components/GenerationProgressDock.vue'
 import BrandMark from '@/shared/components/BrandMark.vue'
 import DemoBanner from '@/shared/components/DemoBanner.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
 import PageBoundary from './PageBoundary.vue'
 import { useWorkspace } from '@/shared/stores/workspace'
 import { useAuthStore } from '@/shared/stores/auth'
@@ -92,13 +94,21 @@ watch(
         </template>
       </nav>
       <div class="sidebar-foot">
-        <p class="storage-note">
-          {{
-            uiText(
-              'Drafts stay in this browser. Applications, interviews, uploaded resumes, conversations and match reports are saved on the server. Jobs come from company websites.',
-            )
-          }}
-        </p>
+        <div class="storage-summary">
+          <MetaBadges
+            :items="[
+              { icon: 'laptop', label: uiText('Local drafts') },
+              { icon: 'cloud', label: uiText('Cloud synced') },
+            ]"
+          />
+          <HintDisclosure variant="inline" icon="shield" :summary="uiText('Storage & privacy')">
+            {{
+              uiText(
+                'Drafts stay in this browser. Applications, interviews, uploaded resumes, conversations and match reports are saved on the server. Jobs come from company websites.',
+              )
+            }}
+          </HintDisclosure>
+        </div>
         <RouterLink
           to="/notifications"
           class="nav-link"

@@ -2,6 +2,9 @@
 import { formatDisplay, localizedText, translate as uiText } from '@/shared/utils/language'
 
 import { computed, onMounted, ref } from 'vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import {
   addMemory,
   listMemoryCandidates,
@@ -148,13 +151,30 @@ onMounted(load)
 <template>
   <section class="form-stack" aria-labelledby="memory-heading">
     <h3 id="memory-heading">{{ uiText('Long-term memory') }}</h3>
-    <p class="subtle">
-      {{
-        uiText(
-          'Saves your confirmed target cities, roles, skills and constraints for new conversations. After successful exchanges, candidates are extracted from your words and used only after confirmation. Nothing is automatically extracted from resumes, job descriptions or notes. Up to 50 entries, 200 characters each.',
-        )
-      }}
-    </p>
+    <MetaBadges
+      :items="[
+        { icon: 'layers', label: uiText('Up to 50 items'), tone: 'neutral' },
+        { icon: 'file', label: uiText('200 chars each'), tone: 'neutral' },
+        { icon: 'check-circle', label: uiText('Confirm before use'), tone: 'primary' },
+        { icon: 'shield', label: uiText('Masked automatically'), tone: 'success' },
+      ]"
+    />
+    <HintDisclosure :summary="uiText('Memory rules')" icon="lightbulb" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Saves your confirmed target cities, roles, skills and constraints for new conversations. After successful exchanges, candidates are extracted from your words and used only after confirmation. Nothing is automatically extracted from resumes, job descriptions or notes. Up to 50 entries, 200 characters each.',
+          )
+        }}
+      </p>
+      <p>
+        {{
+          uiText(
+            'Memories are stored on the server and follow text masking settings before model use. Deleting a memory does not delete the original conversation, whose context may still refer to it. Deleting account data also clears memories.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <label class="settings-toggle">
       <input
         type="checkbox"
@@ -168,13 +188,6 @@ onMounted(load)
       {{
         uiText(
           'Off: new runs do not read memory or suggest saving it. Existing entries remain and can be edited or deleted. Responses started before disabling may still contain previously read context.',
-        )
-      }}
-    </p>
-    <p class="subtle">
-      {{
-        uiText(
-          'Memories are stored on the server and follow text masking settings before model use. Deleting a memory does not delete the original conversation, whose context may still refer to it. Deleting account data also clears memories.',
         )
       }}
     </p>
@@ -240,13 +253,15 @@ onMounted(load)
           >{{ formatDisplay(inventory.items.length) }} / {{ inventory.limit }}</span
         >
       </div>
-      <p v-if="inventory.items.length === 0" class="subtle">
-        {{
+      <VisualEmpty
+        v-if="inventory.items.length === 0"
+        kind="knowledge"
+        :title="
           uiText(
             'No long-term memories yet. Add one manually or ask in chat to remember your target city, then confirm.',
           )
-        }}
-      </p>
+        "
+      />
       <ul v-else class="space-y-3">
         <li
           v-for="memory in inventory.items"

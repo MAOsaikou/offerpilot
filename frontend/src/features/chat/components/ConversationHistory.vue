@@ -4,6 +4,8 @@ import { language, translate as uiText } from '@/shared/utils/language'
 import { computed, ref } from 'vue'
 import { getStoredToken, sessionRevision } from '@/shared/utils/authSession'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import type { Conversation } from '@/shared/types/conversation'
 
 const props = defineProps<{
@@ -107,13 +109,16 @@ function confirmRemove(id: string) {
     <p v-if="loading && !conversations.length" role="status" class="history-caption">
       {{ uiText('Loading conversations…') }}
     </p>
-    <p v-else-if="!conversations.length && !error" class="history-caption">
-      {{
+    <VisualEmpty
+      v-else-if="!conversations.length && !error"
+      kind="chat"
+      :title="
         mock
           ? uiText('Scripted demo. History is not saved.')
           : uiText('Start your first conversation with a goal.')
-      }}
-    </p>
+      "
+      class="history-empty"
+    />
     <section
       v-for="group in groups"
       :key="group.label"
@@ -200,17 +205,25 @@ function confirmRemove(id: string) {
     <button v-if="hasMore" class="btn text" :disabled="loading" @click="emit('more')">
       {{ uiText('Load more conversations') }}
     </button>
-    <p class="history-caption history-foot">
-      {{
-        signedIn
-          ? uiText(
-              'Conversations are saved to your account. Sign in with the same account to access them.',
-            )
-          : uiText(
-              'Guest access stays in this browser for 30 days. Clearing browser data or changing devices removes direct access to these records.',
-            )
-      }}
-    </p>
+    <div class="history-foot">
+      <HintDisclosure
+        :summary="signedIn ? uiText('Cloud synced') : uiText('30-day guest access')"
+        :icon="signedIn ? 'cloud' : 'laptop'"
+        variant="inline"
+      >
+        <p>
+          {{
+            signedIn
+              ? uiText(
+                  'Conversations are saved to your account. Sign in with the same account to access them.',
+                )
+              : uiText(
+                  'Guest access stays in this browser for 30 days. Clearing browser data or changing devices removes direct access to these records.',
+                )
+          }}
+        </p>
+      </HintDisclosure>
+    </div>
   </aside>
 </template>
 <style scoped>
@@ -247,7 +260,10 @@ function confirmRemove(id: string) {
 }
 .history-foot {
   margin-top: auto;
-  padding: 16px 0;
+  padding: 12px 0;
+}
+.history-empty {
+  padding: 20px 8px;
 }
 .conversation-list {
   display: flex;

@@ -1,5 +1,11 @@
 <script setup lang="ts">
-withDefaults(defineProps<{ name?: string; size?: number }>(), { name: 'spark', size: 20 })
+export type AppIconAnim = 'none' | 'draw' | 'pulse' | 'spin' | 'pop' | 'bob'
+
+withDefaults(defineProps<{ name?: string; size?: number; anim?: AppIconAnim }>(), {
+  name: 'spark',
+  size: 20,
+  anim: 'none',
+})
 const paths: Record<string, string> = {
   dashboard: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   chat: 'M21 11a8 8 0 0 1-8 8H7l-4 3V5a2 2 0 0 1 2-2h8a8 8 0 0 1 8 8Z M7 8h9 M7 12h6',
@@ -34,6 +40,36 @@ const paths: Record<string, string> = {
     'M4 13v-1a8 8 0 0 1 16 0v1 M4 13h1.5A1.5 1.5 0 0 1 7 14.5v3A1.5 1.5 0 0 1 5.5 19H4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1Z M20 13h-1.5A1.5 1.5 0 0 0 17 14.5v3A1.5 1.5 0 0 0 18.5 19H20a1 1 0 0 0 1-1v-4a1 1 0 0 0-1-1Z M12 22h3a2 2 0 0 0 2-2',
   'trending-up': 'M3 17l6-6 4 4 8-9 M15 6h6v6',
   zap: 'M13 2 4 14h6l-1 8 9-12h-6l1-8Z',
+  cloud: 'M17.5 19H7a5 5 0 0 1-.5-9.98 6.5 6.5 0 0 1 12.6-1.52A4.5 4.5 0 0 1 17.5 19Z',
+  laptop: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10H4V6Z M2 19h20',
+  lock: 'M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4',
+  info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 16v-4 M12 8h.01',
+  'chevron-down': 'M6 9l6 6 6-6',
+  upload: 'M12 15V4 M7 9l5-5 5 5 M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+  file: 'M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z M14 2v6h6',
+  clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7v5l3 2',
+  target:
+    'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2Z',
+  sliders: 'M4 21v-7 M4 10V3 M12 21v-9 M12 8V3 M20 21v-5 M20 12V3 M1 14h6 M9 8h6 M17 16h6',
+  alert: 'M12 3L2 20h20Z M12 10v4 M12 17h.01',
+  'check-circle': 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M8.5 12.5l2.5 2.5 4.5-5',
+  refresh: 'M21 12a9 9 0 1 1-2.64-6.36 M21 4v5h-5',
+  help: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Z M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2.1-2.4 3.3 M12 17h.01',
+  book: 'M4 5.5A2.5 2.5 0 0 1 6.5 3H20v18H6.5A2.5 2.5 0 0 1 4 18.5Z M4 18.5A2.5 2.5 0 0 1 6.5 16H20',
+  database:
+    'M12 3c4.4 0 8 1.3 8 3s-3.6 3-8 3-8-1.3-8-3 3.6-3 8-3Z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6',
+  cpu: 'M7 7h10v10H7z M10 10h4v4h-4z M9 3v4 M15 3v4 M9 17v4 M15 17v4 M3 9h4 M3 15h4 M17 9h4 M17 15h4',
+  lightbulb:
+    'M9 18h6 M10 21h4 M12 3a6 6 0 0 0-3.5 10.9c.7.5 1.2 1.3 1.3 2.1h4.4c.1-.8.6-1.6 1.3-2.1A6 6 0 0 0 12 3Z',
+  mic: 'M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z M5 11a7 7 0 0 0 14 0 M12 18v3 M8 21h8',
+  camera:
+    'M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z',
+  link: 'M10 13a4.5 4.5 0 0 0 6.4.4l2.8-2.8a4.5 4.5 0 0 0-6.4-6.4L11 6 M14 11a4.5 4.5 0 0 0-6.4-.4l-2.8 2.8a4.5 4.5 0 0 0 6.4 6.4L13 18',
+  trash: 'M4 6h16 M9 6V4h6v2 M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14 M10 11v6 M14 11v6',
+  download: 'M12 4v11 M7 10l5 5 5-5 M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2',
+  layers: 'M12 3 3 8l9 5 9-5-9-5Z M3 12.5l9 5 9-5 M3 17l9 5 9-5',
+  sparkles:
+    'm12 3 2 5 5 2-5 2-2 5-2-5-5-2 5-2 2-5Z M19 15l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5L15.5 18.5l2.5-1 1-2.5Z',
 }
 </script>
 <template>
@@ -47,7 +83,9 @@ const paths: Record<string, string> = {
     stroke-linecap="round"
     stroke-linejoin="round"
     aria-hidden="true"
+    class="app-icon"
+    :class="anim !== 'none' ? `app-icon-${anim}` : undefined"
   >
-    <path :d="paths[name] || paths.spark" />
+    <path :d="paths[name] || paths.spark" :pathLength="anim === 'draw' ? 100 : undefined" />
   </svg>
 </template>

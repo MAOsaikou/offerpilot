@@ -25,6 +25,8 @@ import {
 } from '@/shared/api/resumes'
 import { resumeStatus, type ResumeStructure, type ResumeVersion } from '@/shared/types/resume'
 import PageHeading from '@/shared/components/PageHeading.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
 import ResumeSectionEditor from './ResumeSectionEditor.vue'
 import ResumeCertificateEditor from './ResumeCertificateEditor.vue'
 import ResumeDiagnosisPanel from './ResumeDiagnosisPanel.vue'
@@ -386,8 +388,18 @@ const basics = computed(() => [
     <template v-if="resume">
       <div class="panel form-stack" aria-live="polite">
         <div class="card-top">
-          <span class="tag">{{ resumeStatus[resume.parseStatus] }}</span
-          ><span class="subtle">{{ resume.fileName }}</span>
+          <span class="status-inline">
+            <AppIcon
+              v-if="resume.parseStatus === 'QUEUED' || resume.parseStatus === 'PARSING'"
+              name="refresh"
+              :size="16"
+              anim="spin"
+            />
+            <AppIcon v-else-if="resume.parseStatus === 'READY'" name="check-circle" :size="16" />
+            <AppIcon v-else name="alert" :size="16" />
+            <span class="tag">{{ resumeStatus[resume.parseStatus] }}</span>
+          </span>
+          <span class="subtle">{{ resume.fileName }}</span>
         </div>
         <template v-if="resume.parseStatus === 'QUEUED' || resume.parseStatus === 'PARSING'">
           <h2 aria-live="polite" role="status">
@@ -407,13 +419,15 @@ const basics = computed(() => [
           <p class="subtle">
             {{ uiText('Progress indicates the processing stage, not time remaining.') }}
           </p>
-          <p>
-            {{
-              uiText(
-                'Parsing continues in the background. You can leave and return later. Images and scans may take longer.',
-              )
-            }}
-          </p>
+          <HintDisclosure :summary="uiText('Parsing & version note')" icon="clock" variant="inline">
+            <p>
+              {{
+                uiText(
+                  'Parsing continues in the background. You can leave and return later. Images and scans may take longer.',
+                )
+              }}
+            </p>
+          </HintDisclosure>
         </template>
         <template v-if="resume.parseStatus === 'FAILED'">
           <p class="error-banner" role="alert">{{ resume.parseError }}</p>
@@ -422,21 +436,31 @@ const basics = computed(() => [
               {{ busy ? uiText('Submitting…') : uiText('Parse again') }}
             </button>
           </div>
-          <p class="subtle">
+          <HintDisclosure :summary="uiText('Parsing & version note')" icon="info" variant="inline">
+            <p>
+              {{
+                uiText(
+                  'The original file is saved. Retry without uploading again. If the file is damaged, upload a corrected file from the resume center.',
+                )
+              }}
+            </p>
+          </HintDisclosure>
+        </template>
+        <HintDisclosure
+          v-if="resume.parseStatus === 'READY'"
+          :summary="uiText('Parsing & version note')"
+          icon="info"
+          variant="inline"
+          :badges="[{ icon: 'check-circle', label: uiText('Synced with server'), tone: 'success' }]"
+        >
+          <p>
             {{
               uiText(
-                'The original file is saved. Retry without uploading again. If the file is damaged, upload a corrected file from the resume center.',
+                'Parsing may miss details. Check against the original file. Saving creates a new version. PDF export uses the current saved version.',
               )
             }}
           </p>
-        </template>
-        <p v-if="resume.parseStatus === 'READY'" class="subtle">
-          {{
-            uiText(
-              'Parsing may miss details. Check against the original file. Saving creates a new version. PDF export uses the current saved version.',
-            )
-          }}
-        </p>
+        </HintDisclosure>
       </div>
       <template v-if="resume.parseStatus === 'READY' && draft">
         <div class="tabs no-print">
@@ -632,7 +656,8 @@ const basics = computed(() => [
 .resume-save.is-dirty {
   border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
 }
-.save-state {
+.save-state,
+.status-inline {
   display: inline-flex;
   align-items: center;
   gap: 8px;

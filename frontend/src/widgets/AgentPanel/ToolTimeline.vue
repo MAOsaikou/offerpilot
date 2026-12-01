@@ -2,6 +2,7 @@
 import { formatNumber, formatDisplay, translate as uiText } from '@/shared/utils/language'
 
 import { ref } from 'vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
 import { toolArguments } from '@/shared/utils/toolPresentation'
 import { cn } from '@/shared/utils/cn'
 import type { ToolCallView } from '@/shared/stores/agentRun'
@@ -87,6 +88,11 @@ const fullJson = (call: ToolCallView) =>
                     : '—'
               }}
             </span>
+            <AppIcon
+              name="chevron-down"
+              :size="14"
+              class="shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+            />
           </summary>
 
           <p v-if="call.resultPreview" class="mt-1 break-words text-xs">

@@ -10,6 +10,8 @@ import {
 } from 'chart.js'
 import type { InterviewReportPayload } from '@/shared/types/cards'
 import { formatDisplay, language, translate as uiText } from '@/shared/utils/language'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 
 Chart.register(RadarController, RadialLinearScale, PointElement, LineElement, Filler)
 
@@ -93,12 +95,18 @@ onBeforeUnmount(() => chart?.destroy())
     <p v-if="invalid" role="alert">
       {{ uiText('Some dimension scores are unavailable. Only valid scores are shown.') }}
     </p>
-    <p v-else-if="!hasScores" role="status">
-      {{ uiText('No scored dimensions yet. The radar will appear when scores are available.') }}
-    </p>
-    <p v-if="hasScores" class="text-xs text-muted-foreground">
-      {{ uiText('Scores range from 0 to 100. Unscored dimensions remain gaps in the radar.') }}
-    </p>
+    <VisualEmpty
+      v-else-if="!hasScores"
+      role="status"
+      kind="route"
+      :title="uiText('No scored dimensions yet. The radar will appear when scores are available.')"
+    />
+    <template v-if="hasScores">
+      <MetaBadges :items="[{ icon: 'info', label: uiText('Radar & data notes') }]" />
+      <p class="text-xs text-muted-foreground">
+        {{ uiText('Scores range from 0 to 100. Unscored dimensions remain gaps in the radar.') }}
+      </p>
+    </template>
     <div v-if="hasScores" class="radar-container">
       <canvas
         ref="canvas"

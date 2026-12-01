@@ -8,6 +8,8 @@ import InterviewScoreRadar from './InterviewScoreRadar.vue'
 import { RouterLink } from 'vue-router'
 import AppIcon from '@/shared/components/AppIcon.vue'
 import CountUp from '@/shared/components/CountUp.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { asPayload } from '@/shared/utils/payload'
 import type { InterviewReportPayload } from '@/shared/types/cards'
 
@@ -129,6 +131,16 @@ async function goToTurn(index: number) {
         </span>
         <h3>{{ uiText('Interview scoring and review') }}</h3>
         <p class="review-tagline">{{ uiText('Turn this practice into your next improvement') }}</p>
+        <MetaBadges
+          :items="[
+            ...(overall === null
+              ? [{ icon: 'info', label: uiText('Not scored'), tone: 'warn' as const }]
+              : []),
+            ...(data.turns.length && data.turns.every((t) => !t.source || t.source === 'rule')
+              ? [{ icon: 'sliders', label: uiText('Rule-based fallback') }]
+              : []),
+          ]"
+        />
         <p class="review-note">
           {{
             data.note ||
@@ -235,9 +247,11 @@ async function goToTurn(index: number) {
         </div>
         <p>{{ uiText('Expand a question for evidence and an improved answer.') }}</p>
       </div>
-      <p v-if="!data.turns.length" class="review-empty">
-        {{ uiText('No answers yet. Complete a text interview and request scoring again.') }}
-      </p>
+      <VisualEmpty
+        v-if="!data.turns.length"
+        kind="interview"
+        :title="uiText('No answers yet. Complete a text interview and request scoring again.')"
+      />
       <nav
         v-if="data.turns.length > 1"
         class="question-jump"

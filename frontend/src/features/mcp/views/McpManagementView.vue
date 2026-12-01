@@ -3,6 +3,10 @@ import { localizedText, language, translate as uiText } from '@/shared/utils/lan
 
 import { onMounted, ref } from 'vue'
 import PageHeading from '@/shared/components/PageHeading.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import {
   listMcpServers,
   addMcpServer,
@@ -111,19 +115,30 @@ onMounted(load)
         uiText('Add registered services and manage your connections and read-only tools.')
       "
     />
-    <p class="helper-note">
-      {{
-        uiText(
-          'Service addresses and secrets are configured on the server. GitHub appears unconfigured without a token. Secrets are not collected or displayed in the browser.',
-        )
-      }}
-    </p>
+    <MetaBadges
+      :items="[
+        { icon: 'lock', label: uiText('Server-side keys only'), tone: 'success' },
+        { icon: 'shield', label: uiText('Encrypted on server'), tone: 'neutral' },
+      ]"
+    />
+    <HintDisclosure :summary="uiText('MCP security note')" icon="lock" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Service addresses and secrets are configured on the server. GitHub appears unconfigured without a token. Secrets are not collected or displayed in the browser.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <p v-if="error" class="error-banner" role="alert">{{ error }}</p>
     <p v-if="notice" role="status">{{ notice }}</p>
     <button class="btn" :disabled="busy" @click="load">
+      <AppIcon name="refresh" :size="16" :anim="busy ? 'spin' : 'none'" />
       {{ busy ? uiText('Processing…') : uiText('Reload #2') }}
     </button>
-    <p v-if="!busy && !servers.length && !error">{{ uiText('No connections yet.') }}</p>
+    <div v-if="!busy && !servers.length && !error" class="panel">
+      <VisualEmpty kind="route" :title="uiText('No connections yet.')" />
+    </div>
     <article v-for="server in servers" :key="server.provider" class="panel form-stack">
       <h2>{{ mcpProviderName(server) }} · {{ mcpStatus(server.status) }}</h2>
       <p v-if="server.refreshedAt" class="subtle">
@@ -163,12 +178,11 @@ onMounted(load)
               : uiText('Display only; calls unavailable')
           }}
           <p class="subtle">{{ tool.description }}</p>
-          <details>
-            <summary>{{ uiText('Parameter schema') }}</summary>
+          <HintDisclosure :summary="uiText('Parameter schema')" icon="sliders" variant="inline">
             <pre class="overflow-auto whitespace-pre-wrap break-all text-xs">{{
               JSON.stringify(tool.inputSchema, null, 2)
             }}</pre>
-          </details>
+          </HintDisclosure>
           <button
             v-if="tool.callable"
             class="btn"
@@ -192,13 +206,15 @@ onMounted(load)
           spellcheck="false"
         />
       </label>
-      <p class="helper-note">
-        {{
-          uiText(
-            'Only the content entered here is sent. GitHub tools may return private repository content visible to the authorized account.',
-          )
-        }}
-      </p>
+      <HintDisclosure :summary="uiText('Important notice')" icon="info" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'Only the content entered here is sent. GitHub tools may return private repository content visible to the authorized account.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <button class="btn primary" :disabled="busy">
         {{ busy ? uiText('Calling…') : uiText('Call tool') }}
       </button>

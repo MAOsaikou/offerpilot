@@ -5,6 +5,9 @@ import { ref, watch, computed } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import JobSourceBadge from '@/shared/components/JobSourceBadge.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import JobImportPanel from '../components/JobImportPanel.vue'
 import DailyJobFeed from '../components/DailyJobFeed.vue'
 import PageHeading from '@/shared/components/PageHeading.vue'
@@ -143,10 +146,15 @@ const name = (id: string) => sites.data.value?.sites.find((s) => s.id === id)?.n
         </button>
       </p>
       <div class="card-footer">
-        <span class="subtle">{{
-          uiText('Up to 30 results. Filtering support varies by company API.')
-        }}</span
-        ><button
+        <HintDisclosure
+          :summary="uiText('Search & scoring note')"
+          icon="info"
+          variant="inline"
+          :badges="[{ icon: 'sliders', label: uiText('Up to 30 results') }]"
+        >
+          <p>{{ uiText('Up to 30 results. Filtering support varies by company API.') }}</p>
+        </HintDisclosure>
+        <button
           class="btn primary"
           :disabled="!query.trim() || unsupported || search.isFetching.value"
         >
@@ -156,22 +164,24 @@ const name = (id: string) => sites.data.value?.sites.find((s) => s.id === id)?.n
     </form>
     <JobImportPanel />
     <DailyJobFeed v-if="!criteria.query" />
-    <div v-if="!criteria.query" class="panel empty-state">
-      <h2>{{ uiText('Describe the job you want') }}</h2>
-      <p>
-        {{
+    <div v-if="!criteria.query" class="panel">
+      <VisualEmpty
+        kind="search"
+        :title="uiText('Describe the job you want')"
+        :description="
           uiText(
             'Include a company, city, recruitment type and keywords. Explicit filters take priority. Match results with a parsed resume.',
           )
-        }}
-      </p>
+        "
+      />
     </div>
-    <div v-else-if="search.isFetching.value" class="panel" role="status">
-      {{
+    <div v-else-if="search.isFetching.value" class="panel search-loading" role="status">
+      <AppIcon name="search" :size="18" anim="pulse" />
+      <span>{{
         uiText(
           'Parsing and merging jobs. Available results will be shown if the time budget is exceeded…',
         )
-      }}
+      }}</span>
     </div>
     <div v-else-if="search.isError.value" class="error-banner" role="alert">
       <p>{{ formatDisplay(search.error.value?.message) }}</p>
@@ -215,48 +225,54 @@ const name = (id: string) => sites.data.value?.sites.find((s) => s.id === id)?.n
           :cached="search.data.value.meta.cached"
         />
       </div>
-      <p v-if="search.data.value.meta.source === 'LOCAL_SNAPSHOT'" class="subtle">
-        {{
-          uiText(
-            'Manually curated sample snapshot, not live data. Check the company website for current openings.',
-          )
-        }}
-      </p>
-      <p class="subtle">
-        {{
-          uiText('Queried: {0} · Coverage: {1}', [
-            new Date(search.data.value.fetchedAt).toLocaleString(language),
-            search.data.value.meta.sites.map(name).join('、'),
-          ])
-        }}
-      </p>
-      <div v-if="search.data.value.meta.skipped.length" class="helper-note" role="status">
-        {{
-          uiText('Some companies returned no results: {0}. They are excluded here. Retry later.', [
-            search.data.value.meta.skipped.map((s) => name(s.site)).join('、'),
-          ])
-        }}
-      </div>
-      <p v-if="search.data.value.meta.degradedSites.length" class="helper-note">
-        {{
-          uiText(
-            '{0} filtered keywords using the company-provided list, which may not include all jobs.',
-            [search.data.value.meta.degradedSites.map(name).join('、')],
-          )
-        }}
-      </p>
-      <p v-if="search.data.value.meta.truncated" class="helper-note">
-        {{ uiText('Results exceed the display limit. Narrow your keywords or choose a company.') }}
-      </p>
-      <div v-if="!search.data.value.items.length" class="panel empty-state">
-        <h2>{{ uiText('No matching jobs in this query') }}</h2>
+      <HintDisclosure :summary="uiText('Details')" icon="info" variant="inline">
         <p>
           {{
+            uiText('Queried: {0} · Coverage: {1}', [
+              new Date(search.data.value.fetchedAt).toLocaleString(language),
+              search.data.value.meta.sites.map(name).join('、'),
+            ])
+          }}
+        </p>
+        <p v-if="search.data.value.meta.source === 'LOCAL_SNAPSHOT'">
+          {{
             uiText(
-              'Try shorter keywords, another company or another recruitment type. Empty results do not mean there are no open jobs.',
+              'Manually curated sample snapshot, not live data. Check the company website for current openings.',
             )
           }}
         </p>
+        <p v-if="search.data.value.meta.skipped.length" role="status">
+          {{
+            uiText(
+              'Some companies returned no results: {0}. They are excluded here. Retry later.',
+              [search.data.value.meta.skipped.map((s) => name(s.site)).join('、')],
+            )
+          }}
+        </p>
+        <p v-if="search.data.value.meta.degradedSites.length">
+          {{
+            uiText(
+              '{0} filtered keywords using the company-provided list, which may not include all jobs.',
+              [search.data.value.meta.degradedSites.map(name).join('、')],
+            )
+          }}
+        </p>
+        <p v-if="search.data.value.meta.truncated">
+          {{
+            uiText('Results exceed the display limit. Narrow your keywords or choose a company.')
+          }}
+        </p>
+      </HintDisclosure>
+      <div v-if="!search.data.value.items.length" class="panel">
+        <VisualEmpty
+          kind="search"
+          :title="uiText('No matching jobs in this query')"
+          :description="
+            uiText(
+              'Try shorter keywords, another company or another recruitment type. Empty results do not mean there are no open jobs.',
+            )
+          "
+        />
       </div>
       <div v-else class="card-grid">
         <article v-for="job in search.data.value.items" :key="job.id" class="panel job-card">
@@ -337,6 +353,11 @@ const name = (id: string) => sites.data.value?.sites.find((s) => s.id === id)?.n
 .job-card {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.search-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 @media (max-width: 760px) {
   .job-filters {

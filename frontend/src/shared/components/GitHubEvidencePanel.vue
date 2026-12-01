@@ -2,6 +2,9 @@
 import { formatDateTime, localizedText, translate as uiText } from '@/shared/utils/language'
 
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
 import { sessionRevision } from '@/shared/utils/authSession'
 import {
   getGitHubEvidence,
@@ -175,13 +178,29 @@ function adopt() {
 <template>
   <section class="panel form-stack min-w-0" :aria-label="uiText('GitHub skill evidence')">
     <h2>{{ uiText('GitHub skill evidence') }}</h2>
-    <p class="helper-note">
-      {{
-        uiText(
-          'Reads public repositories only. README highlights are sent to FLASH. Repository ownership does not prove personal contribution. Review before accepting.',
-        )
-      }}
-    </p>
+    <MetaBadges
+      :items="[
+        { icon: 'book', label: uiText('Public repos only'), tone: 'neutral' },
+        { icon: 'lock', label: uiText('Encrypted on server'), tone: 'success' },
+        { icon: 'check-circle', label: uiText('Confirm before use'), tone: 'primary' },
+      ]"
+    />
+    <HintDisclosure :summary="uiText('GitHub evidence note')" icon="info" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Reads public repositories only. README highlights are sent to FLASH. Repository ownership does not prove personal contribution. Review before accepting.',
+          )
+        }}
+      </p>
+      <p>
+        {{
+          uiText(
+            'Tokens are encrypted on the server and never stored in the browser. Grant only public repository read access. Changing username removes the old token.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <p v-if="busy" role="status">{{ uiText('Processing GitHub request…') }}</p>
     <p v-if="error" class="error-banner" role="alert">
       {{ error }} <button class="btn" :disabled="busy" @click="load">{{ uiText('Reload') }}</button>
@@ -220,13 +239,6 @@ function adopt() {
             uiText('Remove saved token')
           }}</label
         >
-        <p class="helper-note">
-          {{
-            uiText(
-              'Tokens are encrypted on the server and never stored in the browser. Grant only public repository read access. Changing username removes the old token.',
-            )
-          }}
-        </p>
         <button class="btn" type="submit" :disabled="!username.trim()">
           {{ uiText('Save GitHub settings') }}
         </button>
@@ -238,6 +250,7 @@ function adopt() {
         :disabled="busy || settingsDirty || !data?.username"
         @click="refresh(false)"
       >
+        <AppIcon name="refresh" :size="16" :anim="busy ? 'spin' : 'none'" />
         {{ uiText('Fetch public repositories (prefer cache)') }}
       </button>
       <button

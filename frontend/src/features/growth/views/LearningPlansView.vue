@@ -6,6 +6,8 @@ import { RouterLink, useRoute } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import RoadmapCard from '../components/RoadmapCard.vue'
 import { listLearningPlans, exportLearningCalendar } from '@/shared/api/learningPlans'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 const route = useRoute()
 const plans = useQuery({
   queryKey: ['learning-plans'],
@@ -37,13 +39,15 @@ async function download(id: string) {
       {{ formatDisplay(plans.error.value?.message) }}
       <button class="btn" @click="plans.refetch()">{{ uiText('Retry plans') }}</button>
     </p>
-    <p v-else-if="!plans.data.value?.length">
-      {{
+    <VisualEmpty
+      v-else-if="!plans.data.value?.length"
+      kind="route"
+      :title="
         uiText(
           'No interview learning plans yet. Complete an interview, then generate a plan from its review.',
         )
-      }}
-    </p>
+      "
+    />
     <p v-if="error" role="alert">{{ error }}</p>
     <article
       v-for="plan in plans.data.value"
@@ -63,13 +67,15 @@ async function download(id: string) {
         }}</RouterLink>
       </p>
       <RoadmapCard :payload="plan.roadmap" :start-date="plan.startDate" />
-      <p class="helper-note">
-        {{
-          uiText(
-            'Weekly tasks follow the start date, defaulting to 19:00 Shanghai time. Download and import into your calendar, then adjust times as needed.',
-          )
-        }}
-      </p>
+      <HintDisclosure :summary="uiText('Export note')" icon="download" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'Weekly tasks follow the start date, defaulting to 19:00 Shanghai time. Download and import into your calendar, then adjust times as needed.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <button class="btn" :disabled="Boolean(busy)" @click="download(plan.id)">
         {{ busy === plan.id ? uiText('Exporting…') : uiText('Add to calendar (download .ics)') }}
       </button>

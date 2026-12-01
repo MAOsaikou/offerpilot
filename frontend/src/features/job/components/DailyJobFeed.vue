@@ -6,6 +6,8 @@ import { RouterLink } from 'vue-router'
 import { getJobRecommendations } from '@/shared/api/jobs'
 import { useBoard } from '@/shared/composables/useBoard'
 import JobSourceBadge from '@/shared/components/JobSourceBadge.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 const board = useBoard()
 const feed = useQuery({
   queryKey: ['job-recommendations'],
@@ -22,25 +24,34 @@ const feed = useQuery({
         {{ uiText('Refresh recommendations') }}
       </button>
     </div>
-    <p class="subtle">
-      {{
-        uiText(
-          'Ranks real local job records using your profile, target career and latest saved resume. Cached daily and refreshed when your materials change. Scores reflect rule-based relevance.',
-        )
-      }}
-    </p>
+    <HintDisclosure
+      :summary="uiText('Daily feed rules')"
+      icon="info"
+      variant="inline"
+      :badges="[{ icon: 'target', label: uiText('How ranking works') }]"
+    >
+      <p>
+        {{
+          uiText(
+            'Ranks real local job records using your profile, target career and latest saved resume. Cached daily and refreshed when your materials change. Scores reflect rule-based relevance.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <p v-if="feed.isPending.value" role="status">{{ uiText('Loading recommendations…') }}</p>
     <div v-else-if="feed.isError.value" class="error-banner" role="alert">
       {{ formatDisplay(feed.error.value?.message)
       }}<button class="btn" @click="feed.refetch()">{{ uiText('Retry') }}</button>
     </div>
-    <p v-else-if="!feed.data.value?.items.length" class="helper-note">
-      {{
+    <VisualEmpty
+      v-else-if="!feed.data.value?.items.length"
+      kind="search"
+      :title="
         uiText(
           'No real jobs to recommend yet. Complete your profile, save a resume or search for jobs to build up records.',
         )
-      }}
-    </p>
+      "
+    />
     <template v-else>
       <p class="subtle">
         {{ formatDisplay(formatDate(feed.data.value.date)) }} ·

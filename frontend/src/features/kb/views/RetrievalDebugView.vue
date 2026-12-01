@@ -8,6 +8,9 @@ import {
 
 import { onScopeDispose, ref, watch } from 'vue'
 import PageHeading from '@/shared/components/PageHeading.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { RouterLink } from 'vue-router'
 import { debugRetrieval, type RetrievalDebugResult } from '@/shared/api/retrieval-debug'
 import { identitySignal } from '@/shared/utils/authSession'
@@ -58,13 +61,15 @@ async function search() {
         uiText('Staff knowledge documents')
       }}</RouterLink>
     </PageHeading>
-    <p class="subtle">
-      {{
-        uiText(
-          'Choose the public career catalog or staff documents. Vectors use local bge-m3. Retrieval scores use RRF; reranking measures keyword coverage, not model confidence.',
-        )
-      }}
-    </p>
+    <HintDisclosure :summary="uiText('Search & scoring note')" icon="database" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Choose the public career catalog or staff documents. Vectors use local bge-m3. Retrieval scores use RRF; reranking measures keyword coverage, not model confidence.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <form class="panel form-stack" :aria-busy="busy" @submit.prevent="search">
       <label class="field"
         >{{ uiText('Collection') }}
@@ -82,6 +87,7 @@ async function search() {
         }}<input v-model.number="limit" type="number" min="1" max="50" required :disabled="busy"
       /></label>
       <button class="btn primary" :disabled="busy">
+        <AppIcon name="search" :size="16" />
         {{ busy ? uiText('Searching…') : uiText('Search #2') }}
       </button>
     </form>
@@ -97,7 +103,9 @@ async function search() {
           ])
         }}
       </p>
-      <p v-if="!result.items.length">{{ uiText('No retrieved results. Adjust your query.') }}</p>
+      <div v-if="!result.items.length" class="panel">
+        <VisualEmpty kind="search" :title="uiText('No retrieved results. Adjust your query.')" />
+      </div>
       <article v-for="hit in result.items" :key="hit.id" class="panel form-stack min-w-0">
         <h2>{{ formatDisplay(hit.rank) }}. {{ hit.name }}</h2>
         <dl class="grid grid-cols-1 gap-2 text-sm sm:grid-cols-2">

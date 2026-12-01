@@ -3,6 +3,8 @@ import { translate as uiText } from '@/shared/utils/language'
 
 import { computed } from 'vue'
 import type { SkillRadarPayload } from '@/shared/types/cards'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 const props = defineProps<{ payload: SkillRadarPayload }>()
 const valid = computed(
   () =>
@@ -34,17 +36,22 @@ function points(required = false) {
     <p v-if="!valid" role="alert">
       {{ uiText('Skill radar data is unavailable. Please analyze again.') }}
     </p>
-    <p v-else-if="!payload.axes.length" role="status">
-      {{ uiText('No skill evidence yet. Add a goal and supporting materials first.') }}
-    </p>
+    <VisualEmpty
+      v-else-if="!payload.axes.length"
+      role="status"
+      kind="route"
+      :title="uiText('No skill evidence yet. Add a goal and supporting materials first.')"
+    />
     <template v-else>
-      <p>
-        {{
-          uiText(
-            'Material evidence and reference requirements (levels 0–5), not a certification of ability.',
-          )
-        }}
-      </p>
+      <HintDisclosure :summary="uiText('Radar & data notes')" icon="info" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'Material evidence and reference requirements (levels 0–5), not a certification of ability.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <svg
         v-if="payload.axes.length >= 3"
         viewBox="0 0 220 220"

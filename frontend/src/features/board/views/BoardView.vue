@@ -5,6 +5,9 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import ApplicationDrawer from '../components/ApplicationDrawer.vue'
 import PageHeading from '@/shared/components/PageHeading.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { useBoard } from '@/shared/composables/useBoard'
 import {
   APPLICATION_DRAG_TYPE,
@@ -52,14 +55,28 @@ function closeDetail() {
     >
       <RouterLink to="/jobs" class="btn primary">{{ uiText('＋ Find jobs') }}</RouterLink>
     </PageHeading>
-    <div class="helper-note">
-      {{
-        uiText(
-          '{0} opportunities · Drag cards between columns or select a stage on a card. Open an opportunity for materials, history and next steps. Changing a stage does not submit a real application.',
-          [board.applications.value.length],
-        )
-      }}
-    </div>
+    <HintDisclosure
+      :summary="uiText('Board guide')"
+      icon="board"
+      variant="subtle"
+      :badges="[
+        {
+          icon: 'board',
+          label: uiText('{0} opportunities', [board.applications.value.length]),
+          tone: 'primary',
+        },
+        { icon: 'sliders', label: uiText('Drag or select stage') },
+      ]"
+    >
+      <p>
+        {{
+          uiText(
+            '{0} opportunities · Drag cards between columns or select a stage on a card. Open an opportunity for materials, history and next steps. Changing a stage does not submit a real application.',
+            [board.applications.value.length],
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <PendingAgentWrites scope="board" />
     <p v-if="board.query.isPending.value" class="panel" role="status">
       {{ uiText('Loading board…') }}
@@ -68,12 +85,16 @@ function closeDetail() {
       {{ formatDisplay(board.query.error.value?.message) }}
       <button class="btn" @click="board.query.refetch()">{{ uiText('Retry loading') }}</button>
     </div>
-    <div v-else-if="!board.applications.value.length" class="panel empty-state">
-      <h2>{{ uiText('Add your first opportunity') }}</h2>
-      <p>
-        {{ uiText('Save a job to track your application, interview and offer progress here.') }}
-      </p>
-      <RouterLink to="/jobs" class="btn primary">{{ uiText('Find jobs') }}</RouterLink>
+    <div v-else-if="!board.applications.value.length" class="panel">
+      <VisualEmpty
+        kind="route"
+        :title="uiText('Add your first opportunity')"
+        :description="
+          uiText('Save a job to track your application, interview and offer progress here.')
+        "
+      >
+        <RouterLink to="/jobs" class="btn primary">{{ uiText('Find jobs') }}</RouterLink>
+      </VisualEmpty>
     </div>
     <ApplicationDrawer v-if="selected" :id="selected" :key="selected" @close="closeDetail" />
     <div
@@ -105,8 +126,9 @@ function closeDetail() {
           :key="app.id"
           :application="app"
         />
-        <p v-if="!board.applications.value.some((a) => a.status === status)" class="subtle">
-          {{ uiText('No opportunities yet') }}
+        <p v-if="!board.applications.value.some((a) => a.status === status)" class="kanban-empty">
+          <AppIcon name="layers" :size="14" />
+          <span>{{ uiText('No opportunities yet') }}</span>
         </p>
       </section>
     </div>
@@ -131,5 +153,13 @@ function closeDetail() {
   outline: 2px dashed var(--color-primary, #4f46e5);
   outline-offset: -4px;
   background: color-mix(in srgb, var(--color-primary, #4f46e5) 6%, transparent);
+}
+.kanban-empty {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  padding: 8px 0;
 }
 </style>

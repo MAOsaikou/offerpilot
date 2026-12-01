@@ -10,6 +10,10 @@ import {
   retryTargetPlan,
   type TargetPlan,
 } from '@/shared/api/careerUpdates'
+import AppIcon from './AppIcon.vue'
+import HintDisclosure from './HintDisclosure.vue'
+import MetaBadges from './MetaBadges.vue'
+import VisualEmpty from './VisualEmpty.vue'
 const props = defineProps<{ enabled: boolean; target: string; city: string }>()
 const auth = useAuthStore()
 const plan = ref<TargetPlan | null>(null)
@@ -102,14 +106,22 @@ onBeforeUnmount(() => {
         {{ uiText('Reload') }}
       </button>
     </div>
-    <p v-if="!current && !loading && !error">
-      {{
+    <VisualEmpty
+      v-if="!current && !loading && !error"
+      kind="route"
+      :title="uiText('Next steps for “{0}”', [target])"
+      :description="
         uiText(
           'Saving a goal automatically searches jobs, analyzes skill gaps and prepares learning suggestions. Continue with an existing goal below.',
         )
-      }}
-    </p>
-    <p v-if="current && ['PENDING', 'RUNNING'].includes(current.status)" role="status">
+      "
+    />
+    <p
+      v-if="current && ['PENDING', 'RUNNING'].includes(current.status)"
+      role="status"
+      class="status-row"
+    >
+      <AppIcon name="refresh" anim="spin" :size="16" />
       {{
         uiText(
           'Searching jobs and preparing suggestions for your saved goal. You will receive a notification when ready.',
@@ -119,9 +131,11 @@ onBeforeUnmount(() => {
     <template v-if="current?.result">
       <p v-if="current.notice" role="status">{{ current.notice }}</p>
       <h3>{{ uiText('Job search results') }}</h3>
-      <p v-if="!current.result.jobs?.items.length">
-        {{ uiText('No jobs to display. Adjust keywords to continue searching.') }}
-      </p>
+      <VisualEmpty
+        v-if="!current.result.jobs?.items.length"
+        kind="search"
+        :title="uiText('No jobs to display. Adjust keywords to continue searching.')"
+      />
       <p v-if="current.result.jobs?.meta?.partial">
         {{ uiText('These job search results are incomplete. Retry on the jobs page.') }}
       </p>
@@ -170,13 +184,18 @@ onBeforeUnmount(() => {
       >
         {{ uiText('Retry coordinated suggestions') }}
       </button>
-      <p class="subtle">
-        {{
-          uiText(
-            'Confirmation records your intent only. Update task completion and applications according to actual progress.',
-          )
-        }}
-      </p>
+      <MetaBadges
+        :items="[{ icon: 'check-circle', label: uiText('Confirm before use'), tone: 'primary' }]"
+      />
+      <HintDisclosure :summary="uiText('Important notice')" icon="info" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'Confirmation records your intent only. Update task completion and applications according to actual progress.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
     </template>
     <div class="target-links">
       <RouterLink :to="{ path: '/jobs', query: { q: target, location: city } }" class="btn">{{
@@ -208,5 +227,10 @@ section {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+.status-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
 }
 </style>

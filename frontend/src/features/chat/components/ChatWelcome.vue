@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { translate as uiText } from '@/shared/utils/language'
 import AppIcon from '@/shared/components/AppIcon.vue'
 import BrandMark from '@/shared/components/BrandMark.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
 
 const emit = defineEmits<{ pick: [text: string] }>()
 const suggestions = computed(() => [
@@ -37,13 +38,20 @@ const suggestions = computed(() => [
         <span class="suggestion-text">{{ item.text }}</span>
       </button>
     </div>
-    <p class="subtle">
-      {{
-        uiText(
-          'Ask follow-up questions freely. This conversation uses recently completed exchanges; a new conversation starts independently.',
-        )
-      }}
-    </p>
+    <HintDisclosure
+      :summary="uiText('Quick guide')"
+      icon="lightbulb"
+      variant="inline"
+      class="welcome-hint"
+    >
+      <p>
+        {{
+          uiText(
+            'Ask follow-up questions freely. This conversation uses recently completed exchanges; a new conversation starts independently.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
   </div>
 </template>
 <style scoped>
@@ -86,5 +94,8 @@ const suggestions = computed(() => [
 .suggestion-grid button:hover .suggestion-icon {
   background: var(--primary-tint);
   color: var(--primary);
+}
+.welcome-hint {
+  margin-top: 4px;
 }
 </style>

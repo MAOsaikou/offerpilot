@@ -3,6 +3,10 @@ import { computed, onScopeDispose, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import PageHeading from '@/shared/components/PageHeading.vue'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { identitySignal, sessionRevision } from '@/shared/utils/authSession'
 import {
   formatDateTime,
@@ -103,13 +107,22 @@ function remove(id: string) {
       }}</RouterLink>
     </PageHeading>
     <section class="panel form-stack" :aria-label="uiText('Upload document')" :aria-busy="busy">
-      <p class="subtle">
-        {{
-          uiText(
-            'PDF / MD / TXT, up to 10 MB. PDF text layer: 1–10 pages; no OCR. Indexes the first 30,000 characters and keeps the original.',
-          )
-        }}
-      </p>
+      <MetaBadges
+        :items="[
+          { icon: 'upload', label: uiText('Up to 10 MB'), tone: 'neutral' },
+          { icon: 'book', label: uiText('Up to 10 pages / PDF'), tone: 'neutral' },
+          { icon: 'database', label: uiText('First 30k chars indexed'), tone: 'primary' },
+        ]"
+      />
+      <HintDisclosure :summary="uiText('Upload & indexing rules')" icon="info" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'PDF / MD / TXT, up to 10 MB. PDF text layer: 1–10 pages; no OCR. Indexes the first 30,000 characters and keeps the original.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <input
         ref="input"
         type="file"
@@ -120,6 +133,7 @@ function remove(id: string) {
       />
       <div class="actions">
         <button class="btn primary" :disabled="busy" @click="input?.click()">
+          <AppIcon name="upload" :size="16" />
           {{ busy ? uiText('Processing…') : uiText('Upload document') }}
         </button>
         <button
@@ -127,6 +141,7 @@ function remove(id: string) {
           :disabled="busy || documents.isFetching.value"
           @click="documents.refetch()"
         >
+          <AppIcon name="refresh" :size="16" :anim="documents.isFetching.value ? 'spin' : 'none'" />
           {{ documents.isFetching.value ? uiText('Loading…') : uiText('Refresh') }}
         </button>
       </div>
@@ -141,9 +156,12 @@ function remove(id: string) {
       </button>
     </div>
     <template v-else>
-      <p v-if="!documents.data.value?.items.length" class="panel subtle">
-        {{ uiText('No staff documents yet. Upload a reference document to begin.') }}
-      </p>
+      <div v-if="!documents.data.value?.items.length" class="panel">
+        <VisualEmpty
+          kind="document"
+          :title="uiText('No staff documents yet. Upload a reference document to begin.')"
+        />
+      </div>
       <ul v-else class="documents" :aria-label="uiText('Staff knowledge documents')">
         <li
           v-for="document in documents.data.value?.items"

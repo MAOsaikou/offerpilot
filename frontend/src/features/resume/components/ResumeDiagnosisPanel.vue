@@ -16,6 +16,8 @@ import { analyzeResume, cancelDiagnosis, getDiagnosis, listDiagnoses } from '@/s
 import type { ResumeDiagnosisReport as Report } from '@/shared/types/diagnosis'
 import ResumeDiagnosisReport from '@/shared/components/ResumeDiagnosisReport.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 const props = defineProps<{
   resumeId: string
   versionId: string
@@ -178,15 +180,26 @@ async function restoreTask(id: string) {
   <section class="panel form-stack diagnosis-panel">
     <BackgroundTaskStatus kind="RESUME_DIAGNOSIS" :entity-id="resumeId" @completed="restoreTask" />
     <header class="diagnosis-intro">
-      <span class="diagnosis-icon"><AppIcon name="spark" :size="24" /></span>
-      <div>
+      <span class="diagnosis-icon"
+        ><AppIcon name="sparkles" :size="24" :anim="running || existing ? 'pulse' : 'none'"
+      /></span>
+      <div class="diagnosis-intro-copy">
         <h2>{{ uiText('AI resume diagnosis') }}</h2>
         <p>{{ uiText('Find strengths worth keeping and turn suggestions into action.') }}</p>
-        <small>{{
-          uiText(
-            'Analyzes the saved version using the text model in settings. Your resume is not changed automatically.',
-          )
-        }}</small>
+        <HintDisclosure
+          :summary="uiText('Diagnosis note')"
+          icon="info"
+          variant="inline"
+          :badges="[{ icon: 'cpu', label: uiText('Server-side keys only') }]"
+        >
+          <p>
+            {{
+              uiText(
+                'Analyzes the saved version using the text model in settings. Your resume is not changed automatically.',
+              )
+            }}
+          </p>
+        </HintDisclosure>
       </div>
     </header>
     <div v-if="dirty" class="helper-note">
@@ -233,13 +246,21 @@ async function restoreTask(id: string) {
     <p v-if="message" role="status">{{ message }}</p>
     <p v-if="error" class="error-banner" role="alert">{{ error }}</p>
     <p v-if="selecting" role="status">{{ uiText('Loading report…') }}</p>
-    <p v-if="report && report.versionId !== versionId" class="helper-note">
-      {{
-        uiText(
-          "This diagnosis is for an older version. Your editing version differs; citations still point to the report's original version.",
-        )
-      }}
-    </p>
+    <HintDisclosure
+      v-if="report && report.versionId !== versionId"
+      :summary="uiText('Important notice')"
+      icon="alert"
+      variant="warn"
+      default-open
+    >
+      <p>
+        {{
+          uiText(
+            "This diagnosis is for an older version. Your editing version differs; citations still point to the report's original version.",
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <div
       v-if="report"
       ref="reportElement"
@@ -264,9 +285,11 @@ async function restoreTask(id: string) {
       <p v-else-if="history.error.value" class="error-banner" role="alert">
         {{ formatDisplay(history.error.value.message) }}
       </p>
-      <p v-else-if="!history.data.value?.length" class="subtle">
-        {{ uiText('No diagnosis reports yet. Use the button above to start.') }}
-      </p>
+      <VisualEmpty
+        v-else-if="!history.data.value?.length"
+        kind="document"
+        :title="uiText('No diagnosis reports yet. Use the button above to start.')"
+      />
       <div v-for="task in history.data.value" :key="task.id" class="diagnosis-history">
         <div>
           <strong>{{

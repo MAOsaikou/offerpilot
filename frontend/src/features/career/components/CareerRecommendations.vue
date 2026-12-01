@@ -19,6 +19,9 @@ import {
 } from '@/shared/api/career'
 import CareerRadar from './CareerRadar.vue'
 import CareerCardFacts from '@/shared/components/CareerCardFacts.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 const route = useRoute()
 const router = useRouter()
 const revision = ref<CareerRevision | null>(null)
@@ -207,13 +210,15 @@ async function restoreTask(id: string) {
       @completed="restoreTask"
     />
     <h2 id="recommend-title">{{ uiText('Career recommendations and comparison') }}</h2>
-    <p class="subtle">
-      {{
-        uiText(
-          'Based on your career profile and the catalog. Add constraints to save a new revision that can be restored from its link.',
-        )
-      }}
-    </p>
+    <HintDisclosure :summary="uiText('How ranking works')" icon="sliders" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Based on your career profile and the catalog. Add constraints to save a new revision that can be restored from its link.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <p v-if="!online" role="status">
       {{ uiText('You are offline. Retry when connected. Unsaved constraints stay on this page.') }}
     </p>
@@ -221,17 +226,22 @@ async function restoreTask(id: string) {
     <div v-if="error" role="alert">
       {{ error }} <button class="btn" @click="load">{{ uiText('Reload') }}</button>
     </div>
-    <p v-if="!loading && !revision">
-      {{ uiText('No recommendation revisions yet. Complete your')
-      }}<RouterLink to="/discover">{{ uiText('career profile') }}</RouterLink
-      >{{ uiText(' before generating recommendations.') }}
-    </p>
-    <button class="btn" :disabled="loading || busy || !online" @click="save(false)">
-      {{
-        revision
-          ? uiText('Recommend using latest profile')
-          : uiText('Generate career recommendations')
-      }}
+    <VisualEmpty
+      v-if="!loading && !revision"
+      kind="search"
+      :title="
+        uiText('No recommendation revisions yet. Complete your') +
+        uiText('career profile') +
+        uiText(' before generating recommendations.')
+      "
+    >
+      <RouterLink to="/discover" class="btn">{{ uiText('career profile') }}</RouterLink>
+      <button class="btn primary" :disabled="loading || busy || !online" @click="save(false)">
+        {{ uiText('Generate career recommendations') }}
+      </button>
+    </VisualEmpty>
+    <button v-else class="btn" :disabled="loading || busy || !online" @click="save(false)">
+      {{ uiText('Recommend using latest profile') }}
     </button>
     <template v-if="revision">
       <form class="form-stack" @submit.prevent="save(true)">
@@ -264,13 +274,24 @@ async function restoreTask(id: string) {
           ><input v-model="constraints.research" type="checkbox" :disabled="busy" />
           {{ uiText('Prefer research (weighted by investigative interest)') }}</label
         >
-        <p class="helper-note">
-          {{
-            uiText(
-              'The catalog lacks city coverage and working hours; both remain unverified. Salary comparisons use sourced ranges only. The built-in catalog currently lacks reliable salary data, so missing values do not affect ranking.',
-            )
-          }}
-        </p>
+        <HintDisclosure
+          :summary="uiText('How ranking works')"
+          icon="info"
+          variant="subtle"
+          :badges="
+            revision.explanationFallback
+              ? [{ icon: 'alert', label: uiText('Rule-based fallback'), tone: 'warn' }]
+              : undefined
+          "
+        >
+          <p>
+            {{
+              uiText(
+                'The catalog lacks city coverage and working hours; both remain unverified. Salary comparisons use sourced ranges only. The built-in catalog currently lacks reliable salary data, so missing values do not affect ranking.',
+              )
+            }}
+          </p>
+        </HintDisclosure>
         <button class="btn primary" :disabled="busy || !online">
           {{ busy ? uiText('Saving…') : uiText('Save constraints and reorder') }}
         </button>
@@ -352,13 +373,18 @@ async function restoreTask(id: string) {
       <button class="btn" @click="loadComparison">{{ uiText('Retry comparison') }}</button>
     </p>
     <template v-if="comparison">
-      <p class="subtle">
-        {{
-          uiText(
-            'The radar shows catalog interest dimensions (0–100), not your abilities. See the full values and sources below. Missing data is labeled explicitly.',
-          )
-        }}
-      </p>
+      <MetaBadges
+        :items="[{ icon: 'sliders', label: uiText('Radar & data notes'), tone: 'primary' }]"
+      />
+      <HintDisclosure :summary="uiText('Radar & data notes')" icon="info" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'The radar shows catalog interest dimensions (0–100), not your abilities. See the full values and sources below. Missing data is labeled explicitly.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <CareerRadar :comparison="comparison" />
       <div
         class="comparison-table"

@@ -2,6 +2,9 @@
 import { computed } from 'vue'
 import { translate as uiText } from '@/shared/utils/language'
 import type { PresenceStatus, PresenceValues } from '@/shared/types/presence'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
 defineProps<{
   status: PresenceStatus
   values?: Partial<PresenceValues> | null
@@ -22,11 +25,22 @@ const gauges = computed(
 <template>
   <section class="panel form-stack presence-gauges" :aria-label="uiText('On-device analysis')">
     <h3>{{ uiText('On-device analysis') }}</h3>
-    <p class="helper-note">{{ uiText('Video is never uploaded') }}</p>
-    <p v-if="starting" role="status">{{ uiText('Starting camera analysis…') }}</p>
+    <MetaBadges
+      :items="[
+        { icon: 'lock', label: uiText('Video stays local'), tone: 'success' },
+        { icon: 'camera', label: uiText('On-device analysis') },
+      ]"
+    />
+    <p v-if="starting" role="status" class="presence-status">
+      <AppIcon name="camera" anim="pulse" :size="15" />
+      {{ uiText('Starting camera analysis…') }}
+    </p>
     <p v-else-if="status !== 'running'" role="status">{{ uiText('On-device analysis skipped') }}</p>
     <template v-else>
-      <p v-if="!values" role="status">{{ uiText('Waiting for face and shoulders in view') }}</p>
+      <p v-if="!values" role="status" class="presence-status">
+        <AppIcon name="camera" anim="bob" :size="15" />
+        {{ uiText('Waiting for face and shoulders in view') }}
+      </p>
       <div class="presence-grid">
         <div v-for="gauge in gauges" :key="gauge.key">
           <div>
@@ -47,10 +61,18 @@ const gauges = computed(
     <p v-if="uploadFailed" class="helper-note" role="status">
       {{ uiText('Analysis upload failed; retrying with the next window') }}
     </p>
-    <p class="helper-note">{{ note || uiText('Browser estimates are for reference only') }}</p>
+    <HintDisclosure :summary="uiText('Voice & camera notes')" icon="camera" variant="subtle">
+      <p>{{ uiText('Video is never uploaded') }}</p>
+      <p>{{ note || uiText('Browser estimates are for reference only') }}</p>
+    </HintDisclosure>
   </section>
 </template>
 <style scoped>
+.presence-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
 .presence-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));

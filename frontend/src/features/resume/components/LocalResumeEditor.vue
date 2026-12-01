@@ -11,6 +11,7 @@ import { computed, ref } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import PageHeading from '@/shared/components/PageHeading.vue'
 import MarkdownView from '@/shared/components/MarkdownView.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { useWorkspace } from '@/shared/stores/workspace'
 import { downloadText } from '@/shared/utils/download'
 const workspace = useWorkspace()
@@ -112,8 +113,9 @@ function printResume() {
       </article>
     </div>
   </section>
-  <div v-else class="panel empty-state">
-    <h2>{{ uiText('Resume not found') }}</h2>
-    <RouterLink to="/resumes" class="btn">{{ uiText('Back to resumes') }}</RouterLink>
+  <div v-else class="panel">
+    <VisualEmpty kind="document" :title="uiText('Resume not found')">
+      <RouterLink to="/resumes" class="btn">{{ uiText('Back to resumes') }}</RouterLink>
+    </VisualEmpty>
   </div>
 </template>

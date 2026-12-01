@@ -9,6 +9,7 @@ import {
   previewInterviewPlanUpdates,
   type LearningPlanUpdate,
 } from '@/shared/api/learningPlans'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
 const props = defineProps<{ reportId: string }>()
 const online = ref(navigator.onLine)
 const controller = new AbortController()
@@ -50,13 +51,15 @@ async function confirm(proposal: LearningPlanUpdate) {
 <template>
   <section class="form-stack plan-updates" :aria-label="uiText('Plan update suggestions')">
     <h3>{{ uiText('Plan update suggestions') }}</h3>
-    <p class="helper-note">
-      {{
-        uiText(
-          "Add tasks from this report's gaps to an existing plan for the same target job. Changes require confirmation. New tasks start incomplete.",
-        )
-      }}
-    </p>
+    <HintDisclosure :summary="uiText('Confirm before use')" icon="info" variant="subtle">
+      <p>
+        {{
+          uiText(
+            "Add tasks from this report's gaps to an existing plan for the same target job. Changes require confirmation. New tasks start incomplete.",
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <p v-if="!online" role="status">
       {{ uiText('You are offline. Reconnect to reload and confirm suggestions.') }}
     </p>

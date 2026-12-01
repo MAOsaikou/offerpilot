@@ -25,6 +25,9 @@ import { getResumeVersion } from '@/shared/api/resumes'
 import { getJob } from '@/shared/api/jobs'
 import type { OptimizationReport, PatchDecision } from '@/shared/types/optimization'
 import type { ResumeVersion } from '@/shared/types/resume'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 
 const props = defineProps<{
   resumeId: string
@@ -302,15 +305,37 @@ async function restoreTask(id: string) {
 <template>
   <section class="panel form-stack optimization-panel">
     <BackgroundTaskStatus kind="RESUME_OPTIMIZE" :entity-id="resumeId" @completed="restoreTask" />
-    <header>
-      <h2>{{ uiText('Targeted job rewrite') }}</h2>
-      <p class="subtle">
-        {{
-          uiText(
-            'Improve the expression of existing experience only. Generate suggestions, then select, edit and confirm each one to save a new version.',
-          )
-        }}
-      </p>
+    <header class="optimization-intro">
+      <span class="optimization-icon"
+        ><AppIcon name="sparkles" :size="22" :anim="running || existing ? 'pulse' : 'none'"
+      /></span>
+      <div class="optimization-intro-copy">
+        <h2>{{ uiText('Targeted job rewrite') }}</h2>
+        <HintDisclosure
+          :summary="uiText('AI rewrite note')"
+          icon="shield"
+          variant="inline"
+          :badges="[
+            { icon: 'lock', label: uiText('Personal info excluded') },
+            { icon: 'cpu', label: uiText('Server-side keys only') },
+          ]"
+        >
+          <p>
+            {{
+              uiText(
+                'Improve the expression of existing experience only. Generate suggestions, then select, edit and confirm each one to save a new version.',
+              )
+            }}
+          </p>
+          <p>
+            {{
+              uiText(
+                'Uses the text model in settings. The job description and saved resume content are sent to that model. The personal information section is excluded.',
+              )
+            }}
+          </p>
+        </HintDisclosure>
+      </div>
     </header>
     <p v-if="job.isPending.value && jobId" role="status">{{ uiText('Loading target job…') }}</p>
     <p v-if="job.error.value" class="error-banner" role="alert">
@@ -337,13 +362,6 @@ async function restoreTask(id: string) {
         "
       />
     </label>
-    <p class="subtle">
-      {{
-        uiText(
-          'Uses the text model in settings. The job description and saved resume content are sent to that model. The personal information section is excluded.',
-        )
-      }}
-    </p>
     <p v-if="dirty" class="helper-note">
       {{
         uiText(
@@ -464,9 +482,11 @@ async function restoreTask(id: string) {
       <p v-else-if="history.error.value" class="error-banner" role="alert">
         {{ formatDisplay(history.error.value.message) }}
       </p>
-      <p v-else-if="!history.data.value?.length" class="subtle">
-        {{ uiText('No rewrite history yet. Enter a job description to start.') }}
-      </p>
+      <VisualEmpty
+        v-else-if="!history.data.value?.length"
+        kind="document"
+        :title="uiText('No rewrite history yet. Enter a job description to start.')"
+      />
       <div v-for="task in history.data.value" :key="task.id" class="optimization-record">
         <div>
           <strong>{{
@@ -491,6 +511,24 @@ async function restoreTask(id: string) {
 .optimization-panel {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.optimization-intro {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.optimization-intro-copy {
+  min-width: 0;
+  flex: 1;
+}
+.optimization-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 40px;
+  height: 40px;
+  background: var(--primary-tint);
+  color: var(--primary);
+  border-radius: var(--radius-control);
 }
 .optimization-actions {
   display: flex;

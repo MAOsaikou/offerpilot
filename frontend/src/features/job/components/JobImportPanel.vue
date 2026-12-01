@@ -7,6 +7,10 @@ import { generationResult } from '@/shared/api/generationTasks'
 import { computed, ref, onBeforeUnmount } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import type { MetaBadgeItem } from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import {
   listImportedJobs,
   parseJobImport,
@@ -75,6 +79,18 @@ const imported = useQuery({
   queryFn: ({ signal }) => listImportedJobs(signal),
   retry: false,
 })
+const importBadges = computed<MetaBadgeItem[]>(() => [
+  { icon: 'lock', label: uiText('Private to you') },
+  { icon: 'file', label: uiText('Paste text') },
+  { icon: 'link', label: uiText('Job URL') },
+  { icon: 'camera', label: uiText('Screenshots') },
+])
+const screenshotBadges = computed<MetaBadgeItem[]>(() => [
+  { icon: 'camera', label: uiText('PNG / JPG / WebP') },
+  { icon: 'sliders', label: uiText('5 MB each') },
+  { icon: 'layers', label: uiText('Up to 3 screenshots') },
+  { icon: 'lock', label: uiText('Private to you') },
+])
 const canParse = computed(() =>
   mode.value === 'text'
     ? text.value.trim().length >= 30
@@ -183,13 +199,20 @@ async function restoreTask(id: string) {
         {{ open ? uiText('Collapse') : uiText('Paste description or URL / Screenshots') }}
       </button>
     </div>
-    <p class="subtle">
-      {{
-        uiText(
-          'Found a job elsewhere? Paste its description, enter a URL or upload screenshots. Review and save it to generate match reports and add it to your board. Imported jobs are private to you.',
-        )
-      }}
-    </p>
+    <HintDisclosure
+      :summary="uiText('Import & review note')"
+      icon="info"
+      variant="inline"
+      :badges="importBadges"
+    >
+      <p>
+        {{
+          uiText(
+            'Found a job elsewhere? Paste its description, enter a URL or upload screenshots. Review and save it to generate match reports and add it to your board. Imported jobs are private to you.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <template v-if="open">
       <div v-if="!form" class="form-stack">
         <fieldset class="mode-switch" :disabled="parsing" :aria-label="uiText('Import method')">
@@ -224,13 +247,15 @@ async function restoreTask(id: string) {
               maxlength="2000"
               placeholder="https://jobs.example.com/position/123"
           /></label>
-          <p class="subtle">
-            {{
-              uiText(
-                'Only public pages can be read. Pages requiring sign-in or browser scripts may not work. Paste the text instead.',
-              )
-            }}
-          </p>
+          <HintDisclosure :summary="uiText('Tips')" icon="link" variant="inline">
+            <p>
+              {{
+                uiText(
+                  'Only public pages can be read. Pages requiring sign-in or browser scripts may not work. Paste the text instead.',
+                )
+              }}
+            </p>
+          </HintDisclosure>
         </template>
         <div
           v-else
@@ -238,13 +263,20 @@ async function restoreTask(id: string) {
           tabindex="0"
           :aria-label="uiText('Select or paste job screenshots')"
         >
-          <p class="subtle">
-            {{
-              uiText(
-                'Add consecutive screenshots of the same job in reading order. PNG / JPG / WebP, up to 5 MB each, 3 maximum. Only you can view them.',
-              )
-            }}
-          </p>
+          <HintDisclosure
+            :summary="uiText('Format & limits')"
+            icon="camera"
+            variant="inline"
+            :badges="screenshotBadges"
+          >
+            <p>
+              {{
+                uiText(
+                  'Add consecutive screenshots of the same job in reading order. PNG / JPG / WebP, up to 5 MB each, 3 maximum. Only you can view them.',
+                )
+              }}
+            </p>
+          </HintDisclosure>
           <input
             type="file"
             accept="image/png,image/jpeg,image/webp"
@@ -253,13 +285,15 @@ async function restoreTask(id: string) {
             :aria-label="uiText('Select job screenshots')"
             @change="chooseFiles"
           />
-          <p v-if="!screenshots.length" class="subtle">
-            {{
+          <VisualEmpty
+            v-if="!screenshots.length"
+            kind="inbox"
+            :title="
               uiText(
                 'No screenshots selected. Make sure the title, responsibilities and requirements are legible.',
               )
-            }}
-          </p>
+            "
+          />
           <ol v-else class="screenshot-list">
             <li v-for="(image, index) in screenshots" :key="image.preview">
               <img
@@ -302,21 +336,23 @@ async function restoreTask(id: string) {
         </div>
       </div>
       <form v-else class="form-stack" @submit.prevent="save">
-        <p class="helper-note" role="status">
-          {{
-            parsed?.sourceKind === 'screenshot'
-              ? uiText(
-                  'Text was transcribed and fields extracted from the screenshots. There may be omissions or recognition errors. Compare with the screenshots before saving.',
-                )
-              : parsed?.draft.parser === 'model'
+        <HintDisclosure :summary="uiText('Import & review note')" icon="info" variant="subtle">
+          <p role="status">
+            {{
+              parsed?.sourceKind === 'screenshot'
                 ? uiText(
-                    'AI extracted these fields from the source and discarded unsupported content. Review before saving.',
+                    'Text was transcribed and fields extracted from the screenshots. There may be omissions or recognition errors. Compare with the screenshots before saving.',
                   )
-                : uiText(
-                    'AI is unavailable. The content below was split using headings such as Responsibilities and Requirements. Review before saving.',
-                  )
-          }}
-        </p>
+                : parsed?.draft.parser === 'model'
+                  ? uiText(
+                      'AI extracted these fields from the source and discarded unsupported content. Review before saving.',
+                    )
+                  : uiText(
+                      'AI is unavailable. The content below was split using headings such as Responsibilities and Requirements. Review before saving.',
+                    )
+            }}
+          </p>
+        </HintDisclosure>
         <div v-if="parsed?.sourceKind === 'screenshot'" class="screenshot-list">
           <img
             v-for="(preview, index) in restoredPreviews.length
@@ -328,6 +364,7 @@ async function restoreTask(id: string) {
           />
         </div>
         <p v-if="parsed?.securityNotices?.length" class="security-note" role="alert">
+          <AppIcon name="alert" :size="16" class="security-note__icon" />
           {{
             uiText(
               'The source contains possible instructions to AI ({0}). They are treated only as job text and will not be executed. Review the fields before saving.',
@@ -447,10 +484,17 @@ async function restoreTask(id: string) {
   border: 1px solid var(--border);
 }
 .security-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
   margin: 0;
   padding: 8px 12px;
   border-left: 3px solid var(--warning);
   color: var(--warning);
+}
+.security-note__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 .import-grid {
   display: grid;

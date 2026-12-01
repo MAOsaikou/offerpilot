@@ -7,10 +7,13 @@ import {
   translate as uiText,
 } from '@/shared/utils/language'
 
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import PageHeading from '@/shared/components/PageHeading.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges, { type MetaBadgeItem } from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import { checkPrivacyFile } from '@/shared/api/privacy-settings'
 import { listResumes, uploadResume, validateResumeFile } from '@/shared/api/resumes'
@@ -23,6 +26,15 @@ const error = localizedText()
 const importing = ref(false)
 const page = ref(1)
 const cache = useQueryClient()
+const uploadBadges = computed<MetaBadgeItem[]>(() => [
+  { icon: 'file', label: uiText('PDF / DOCX / Image / Text') },
+  { icon: 'sliders', label: uiText('Up to 10 MB') },
+  { icon: 'layers', label: uiText('Up to 10 pages / PDF') },
+  { icon: 'cloud', label: uiText('Cloud synced'), tone: 'primary' },
+])
+const localDraftBadges = computed<MetaBadgeItem[]>(() => [
+  { icon: 'laptop', label: uiText('Local drafts') },
+])
 const server = useQuery({
   queryKey: ['resumes', page],
   queryFn: ({ signal }) => listResumes(page.value, signal),
@@ -100,14 +112,21 @@ async function importFile(event: Event) {
       @change="importFile"
     />
     <p v-if="error" class="error-banner" role="alert">{{ error }}</p>
-    <div class="helper-note">
-      {{
-        uiText(
-          'PDF, DOCX, PNG, JPG, TXT / Markdown, up to 10 MB per file and 10 pages per PDF. The original is saved on the server and sent to the configured model for parsing. Review the results before saving.',
-        )
-      }}
-      <RouterLink to="/settings/models">{{ uiText('Change parsing model') }}</RouterLink>
-    </div>
+    <HintDisclosure
+      :summary="uiText('Format & limits')"
+      icon="upload"
+      variant="subtle"
+      :badges="uploadBadges"
+    >
+      <p>
+        {{
+          uiText(
+            'PDF, DOCX, PNG, JPG, TXT / Markdown, up to 10 MB per file and 10 pages per PDF. The original is saved on the server and sent to the configured model for parsing. Review the results before saving.',
+          )
+        }}
+        <RouterLink to="/settings/models">{{ uiText('Change parsing model') }}</RouterLink>
+      </p>
+    </HintDisclosure>
     <template v-if="server.isPending.value">
       <h2>
         {{ uiText('Uploaded resumes') }} <span class="subtle">{{ uiText('— resumes') }}</span>
@@ -160,18 +179,21 @@ async function importFile(event: Event) {
           </div>
         </RouterLink>
       </div>
-      <div v-else class="panel empty-state">
-        <h3>{{ uiText('Upload your first resume') }}</h3>
-        <p>
-          {{
+      <div v-else class="panel">
+        <VisualEmpty
+          kind="document"
+          :title="uiText('Upload your first resume')"
+          :description="
             uiText(
               'After parsing, edit personal information, education, projects, internships and skills, then save a new version.',
             )
-          }}
-        </p>
-        <button class="btn primary" :disabled="importing" @click="fileInput?.click()">
-          {{ uiText('Choose file') }}
-        </button>
+          "
+        >
+          <button class="btn primary" :disabled="importing" @click="fileInput?.click()">
+            <AppIcon name="upload" :size="16" />
+            {{ uiText('Choose file') }}
+          </button>
+        </VisualEmpty>
       </div>
       <div v-if="(server.data.value?.total ?? 0) > 20" class="card-footer">
         <button class="btn" :disabled="page === 1" @click="page--">
@@ -186,14 +208,19 @@ async function importFile(event: Event) {
         </button>
       </div>
     </template>
-    <h2>{{ uiText('Local drafts') }}</h2>
-    <p class="subtle">
-      {{
-        uiText(
-          'Existing drafts remain in this browser and have not been uploaded. Continue editing or exporting them.',
-        )
-      }}
-    </p>
+    <div class="section-heading">
+      <h2>{{ uiText('Local drafts') }}</h2>
+      <MetaBadges :items="localDraftBadges" />
+    </div>
+    <HintDisclosure :summary="uiText('How storage works')" icon="laptop" variant="inline">
+      <p>
+        {{
+          uiText(
+            'Existing drafts remain in this browser and have not been uploaded. Continue editing or exporting them.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <div v-if="workspace.state.resumes.length" class="card-grid">
       <RouterLink
         v-for="resume in workspace.state.resumes"
@@ -212,17 +239,18 @@ async function importFile(event: Event) {
         </div></RouterLink
       >
     </div>
-    <div v-else class="panel empty-state">
-      <AppIcon name="resumes" :size="44" />
-      <h2>{{ uiText('Your story deserves a good resume') }}</h2>
-      <p>
-        {{
+    <div v-else class="panel">
+      <VisualEmpty
+        kind="document"
+        :title="uiText('Your story deserves a good resume')"
+        :description="
           uiText('You can also start a local draft and organize your experience before uploading.')
-        }}
-      </p>
-      <button class="btn primary" @click="create()">
-        {{ uiText('Create your first resume') }}
-      </button>
+        "
+      >
+        <button class="btn primary" @click="create()">
+          {{ uiText('Create your first resume') }}
+        </button>
+      </VisualEmpty>
     </div>
   </section>
 </template>

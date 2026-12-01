@@ -3,6 +3,7 @@ import { computed } from 'vue'
 
 import { formatNumber, translate as uiText } from '@/shared/utils/language'
 
+import AppIcon from '@/shared/components/AppIcon.vue'
 import { cn } from '@/shared/utils/cn'
 import type { PlanStepState } from '@/shared/stores/agentRun'
 import type { StepStatus } from '@/shared/types/agent-events'
@@ -55,12 +56,28 @@ const dotOf: Record<StepStatus, string> = {
           <span class="size-2 rounded-full" :class="dotOf[step.status]" />
         </span>
         <div class="min-w-0 flex-1">
-          <p
-            class="text-sm leading-snug"
-            :class="cn(step.status === 'PENDING' && 'text-muted-foreground')"
-          >
-            {{ step.title }}
-          </p>
+          <div class="flex items-start gap-2">
+            <p
+              class="flex-1 text-sm leading-snug"
+              :class="cn(step.status === 'PENDING' && 'text-muted-foreground')"
+            >
+              {{ step.title }}
+            </p>
+            <AppIcon
+              v-if="step.status === 'RUNNING'"
+              name="sparkles"
+              :size="14"
+              anim="pulse"
+              class="mt-0.5 shrink-0 text-primary"
+            />
+            <AppIcon
+              v-else-if="step.status === 'DONE'"
+              name="check-circle"
+              :size="14"
+              anim="pop"
+              class="mt-0.5 shrink-0 text-success"
+            />
+          </div>
           <p class="mt-0.5 text-xs text-muted-foreground">
             {{ labelOf[step.status] }}
             <template v-if="step.summary"> · {{ step.summary }}</template>

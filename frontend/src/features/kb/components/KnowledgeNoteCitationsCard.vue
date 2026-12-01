@@ -2,6 +2,7 @@
 import { localizedText, translate as uiText } from '@/shared/utils/language'
 
 import { ref, watch } from 'vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
 import { getKnowledgeNote, type KnowledgeNote } from '@/shared/api/knowledge'
 import { sessionRevision } from '@/shared/utils/authSession'
 import type { KnowledgeNoteCitationsPayload } from '@/shared/types/cards'
@@ -42,13 +43,15 @@ async function open(id: string) {
     :aria-label="uiText('Knowledge note sources')"
   >
     <h3>{{ uiText('Knowledge note sources · {0}', [payload.count]) }}</h3>
-    <p class="helper-note">
-      {{
-        uiText(
-          'Personal notes retrieved for this exchange, for reference only. Excerpts are saved with the response; the original may have changed or been deleted.',
-        )
-      }}
-    </p>
+    <HintDisclosure :summary="uiText('Details')" icon="info" variant="inline">
+      <p>
+        {{
+          uiText(
+            'Personal notes retrieved for this exchange, for reference only. Excerpts are saved with the response; the original may have changed or been deleted.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <article
       v-for="item in payload.items"
       :key="item.noteId"

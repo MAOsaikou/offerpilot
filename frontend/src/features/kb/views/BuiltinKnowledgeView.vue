@@ -5,6 +5,8 @@ import { computed, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
 import PageHeading from '@/shared/components/PageHeading.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { sessionRevision } from '@/shared/utils/authSession'
 import {
   getBuiltinFacets,
@@ -234,20 +236,34 @@ function salaryNoticeText(notice: string): string {
           {{ label }}
         </button>
       </nav>
-      <p v-if="filters.tab === 'QUESTION'" class="subtle">
-        {{
-          uiText(
-            'source=curated: general question patterns and job scenarios organized with AI assistance. Not real candidate interview reports; questions have not each been reviewed by experts.',
-          )
-        }}
-      </p>
-      <p v-if="filters.tab === 'REPORT'" class="subtle">
-        {{
-          uiText(
-            'Reliable reports are planned. This section currently has structure and navigation only, with no claims about industry size, salary or growth.',
-          )
-        }}
-      </p>
+      <HintDisclosure
+        v-if="filters.tab === 'QUESTION'"
+        :summary="uiText('Curated content note')"
+        icon="info"
+        variant="subtle"
+      >
+        <p>
+          {{
+            uiText(
+              'source=curated: general question patterns and job scenarios organized with AI assistance. Not real candidate interview reports; questions have not each been reviewed by experts.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
+      <HintDisclosure
+        v-if="filters.tab === 'REPORT'"
+        :summary="uiText('Important notice')"
+        icon="clock"
+        variant="subtle"
+      >
+        <p>
+          {{
+            uiText(
+              'Reliable reports are planned. This section currently has structure and navigation only, with no claims about industry size, salary or growth.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <form class="panel form-stack" @submit.prevent="submit">
         <label class="field"
           >{{ uiText('Search')
@@ -339,7 +355,9 @@ function salaryNoticeText(notice: string): string {
       </div>
       <template v-else>
         <p role="status">{{ uiText('{0} entries · Page {1}', [total, filters.page]) }}</p>
-        <p v-if="!total">{{ uiText('No matching entries. Adjust your filters.') }}</p>
+        <div v-if="!total" class="panel">
+          <VisualEmpty kind="search" :title="uiText('No matching entries. Adjust your filters.')" />
+        </div>
         <div v-if="filters.tab === 'OCCUPATION'" class="catalog-cards">
           <article
             v-for="item in occupations.data.value?.items"
@@ -372,12 +390,16 @@ function salaryNoticeText(notice: string): string {
             {{ uiText('Planned · No report data yet') }}
           </p>
           <p class="catalog-copy">{{ item.content }}</p>
-          <details v-if="item.payload.answerGuide">
-            <summary>{{ uiText('Practice approach (not a model answer)') }}</summary>
+          <HintDisclosure
+            v-if="item.payload.answerGuide"
+            :summary="uiText('Practice approach (not a model answer)')"
+            icon="lightbulb"
+            variant="inline"
+          >
             <ul>
               <li v-for="guide in item.payload.answerGuide" :key="guide">{{ guide }}</li>
             </ul>
-          </details>
+          </HintDisclosure>
           <p v-if="item.payload.plannedSections">
             {{ uiText('Planned section: {0}', [item.payload.plannedSections.join('、')]) }}
           </p>

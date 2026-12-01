@@ -14,6 +14,9 @@ import { useQuery, useQueryClient } from '@tanstack/vue-query'
 import InterviewJobContext from '@/shared/components/InterviewJobContext.vue'
 import PageHeading from '@/shared/components/PageHeading.vue'
 import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 import { useWorkspace } from '@/shared/stores/workspace'
 import { listResumes, listResumeVersions } from '@/shared/api/resumes'
 import { listApplications } from '@/shared/api/applications'
@@ -334,13 +337,25 @@ function exportLegacy(session: Interview) {
             {{ uiText('Question counts total {0}; expected {1}.', [mixTotal, questionCount]) }}
           </p>
         </fieldset>
-        <p class="helper-note">
-          {{
-            uiText(
-              'Any role is supported. Enter the room to generate questions. Rule-based fallback questions are labeled when the model is unavailable, and unavailable scores remain unscored. Improved answers use only real answers and resume facts.',
-            )
-          }}
-        </p>
+        <MetaBadges
+          :items="[
+            { icon: 'sparkles', label: uiText('Question generation notes'), tone: 'primary' },
+            { icon: 'info', label: uiText('Rule-based fallback') },
+          ]"
+        />
+        <HintDisclosure
+          :summary="uiText('Question generation notes')"
+          icon="sparkles"
+          variant="subtle"
+        >
+          <p>
+            {{
+              uiText(
+                'Any role is supported. Enter the room to generate questions. Rule-based fallback questions are labeled when the model is unavailable, and unavailable scores remain unscored. Improved answers use only real answers and resume facts.',
+              )
+            }}
+          </p>
+        </HintDisclosure>
         <p v-if="error" role="alert">{{ error }}</p>
         <button
           class="btn primary"
@@ -350,9 +365,11 @@ function exportLegacy(session: Interview) {
           {{ busy ? uiText('Creating…') : uiText('Start practice') }}
         </button>
       </form>
-      <aside class="panel form-stack">
-        <span class="stat-icon"><AppIcon name="interviews" /></span>
-        <h2>{{ uiText('Clarity comes first') }}</h2>
+      <aside class="panel form-stack interview-guide">
+        <div class="interview-guide-head">
+          <span class="stat-icon interview-guide-icon"><AppIcon name="interviews" /></span>
+          <h2>{{ uiText('Clarity comes first') }}</h2>
+        </div>
         <p class="subtle">
           {{
             uiText(
@@ -360,9 +377,14 @@ function exportLegacy(session: Interview) {
             )
           }}
         </p>
-        <span class="tag">{{
-          uiText('Question-by-question practice · Adjustable count and feedback timing')
-        }}</span>
+        <MetaBadges
+          :items="[
+            {
+              icon: 'sliders',
+              label: uiText('Question-by-question practice · Adjustable count and feedback timing'),
+            },
+          ]"
+        />
       </aside>
     </div>
     <section class="panel">
@@ -377,10 +399,12 @@ function exportLegacy(session: Interview) {
         <p>{{ formatDisplay(query.error.value?.message) }}</p>
         <button class="btn" @click="query.refetch()">{{ uiText('Reload #2') }}</button>
       </div>
-      <div v-else-if="!query.data.value?.length" class="empty-state">
-        <h2>{{ uiText('Start your first practice with an introduction') }}</h2>
-        <p>{{ uiText('Completed answers stay here for repeated review.') }}</p>
-      </div>
+      <VisualEmpty
+        v-else-if="!query.data.value?.length"
+        kind="interview"
+        :title="uiText('Start your first practice with an introduction')"
+        :description="uiText('Completed answers stay here for repeated review.')"
+      />
       <article
         v-for="session in query.data.value"
         :key="session.id"
@@ -407,17 +431,20 @@ function exportLegacy(session: Interview) {
         </div>
       </article>
     </section>
-    <section v-if="workspace.state.interviews.length" class="panel">
+    <section v-if="workspace.state.interviews.length" class="panel form-stack">
       <div class="section-heading">
         <h2>{{ uiText('Older local practice') }}</h2>
+        <MetaBadges :items="[{ icon: 'laptop', label: uiText('Local drafts') }]" />
       </div>
-      <p class="helper-note">
-        {{
-          uiText(
-            'These records stay in this browser. You can export the original answers. New sessions and drafts are saved on the server.',
-          )
-        }}
-      </p>
+      <HintDisclosure :summary="uiText('Local backup scope')" icon="laptop" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'These records stay in this browser. You can export the original answers. New sessions and drafts are saved on the server.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <article v-for="session in workspace.state.interviews" :key="session.id" class="list-row">
         <div>
           <h3>{{ session.role }}</h3>
@@ -437,29 +464,29 @@ function exportLegacy(session: Interview) {
           {{ formatDisplay(stories.data.value?.limit ?? 30) }}</span
         >
       </div>
-      <p class="helper-note">
-        {{
-          uiText(
-            'STAR answers you confirm from completed practice can be cited as evidence in future interview conversations.',
-          )
-        }}
-      </p>
+      <HintDisclosure :summary="uiText('Scoring & evidence notes')" icon="book" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'STAR answers you confirm from completed practice can be cited as evidence in future interview conversations.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <p v-if="storyError" role="alert">{{ storyError }}</p>
       <p v-if="stories.isPending.value" role="status">{{ uiText('Loading story library…') }}</p>
       <div v-else-if="stories.isError.value" class="empty-state" role="alert">
         <p>{{ formatDisplay(stories.error.value?.message) }}</p>
         <button class="btn" @click="stories.refetch()">{{ uiText('Reload #2') }}</button>
       </div>
-      <div v-else-if="!stories.data.value?.items.length" class="empty-state">
-        <h2>{{ uiText('No saved stories yet') }}</h2>
-        <p>
-          {{
-            uiText(
-              'After practice, save answers with sufficient STAR details from the review page.',
-            )
-          }}
-        </p>
-      </div>
+      <VisualEmpty
+        v-else-if="!stories.data.value?.items.length"
+        kind="document"
+        :title="uiText('No saved stories yet')"
+        :description="
+          uiText('After practice, save answers with sufficient STAR details from the review page.')
+        "
+      />
       <article
         v-for="story in stories.data.value?.items"
         :key="story.id"
@@ -488,6 +515,16 @@ function exportLegacy(session: Interview) {
 </template>
 
 <style scoped>
+.interview-guide-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.interview-guide-icon {
+  flex-shrink: 0;
+  background: var(--primary-tint);
+  color: var(--primary);
+}
 .interview-record > .interview-record-actions {
   flex: 0 0 auto;
   display: flex;

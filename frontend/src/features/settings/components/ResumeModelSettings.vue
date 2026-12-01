@@ -2,6 +2,8 @@
 import { localizedText, translate as uiText } from '@/shared/utils/language'
 
 import { computed, onMounted, ref, watch } from 'vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
 import {
   getResumeModelSettings,
   saveResumeModelSettings,
@@ -84,6 +86,9 @@ onMounted(load)
     <p class="subtle">
       {{ uiText('Choose models for text and images, or share a model that supports images.') }}
     </p>
+    <MetaBadges
+      :items="[{ icon: 'lock', label: uiText('Server-side keys only'), tone: 'success' }]"
+    />
     <p v-if="loading" role="status">{{ uiText('Loading model configuration…') }}</p>
     <template v-else-if="settings">
       <fieldset :disabled="saving" class="form-stack model-fields">
@@ -135,13 +140,15 @@ onMounted(load)
           </select>
         </label>
       </fieldset>
-      <p class="helper-note">
-        {{
-          uiText(
-            'Applies only to future uploads and retries. Queued or active parsing keeps its original selection. Chat models are unaffected. PDFs and DOCX files with images use the vision model.',
-          )
-        }}
-      </p>
+      <HintDisclosure :summary="uiText('How it works')" icon="sliders" variant="subtle">
+        <p>
+          {{
+            uiText(
+              'Applies only to future uploads and retries. Queued or active parsing keeps its original selection. Chat models are unaffected. PDFs and DOCX files with images use the vision model.',
+            )
+          }}
+        </p>
+      </HintDisclosure>
       <p v-if="!valid" class="error-banner" role="status">
         {{
           uiText(
@@ -163,13 +170,15 @@ onMounted(load)
     <button v-if="!settings && !loading" class="btn" @click="load">
       {{ uiText('Reload #2') }}
     </button>
-    <p class="subtle">
-      {{
-        uiText(
-          'The model list comes from the backend. Configured does not mean connectivity has been verified. API keys stay on the server and are never read or displayed here.',
-        )
-      }}
-    </p>
+    <HintDisclosure :summary="uiText('Model connectivity note')" icon="cpu" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'The model list comes from the backend. Configured does not mean connectivity has been verified. API keys stay on the server and are never read or displayed here.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
   </section>
 </template>
 

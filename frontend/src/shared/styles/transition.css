@@ -207,6 +207,80 @@ progress:indeterminate::-moz-progress-bar {
   transform: scale(0.97);
 }
 
+/* 图标微动效：仅在触发、加载或进行中状态使用 */
+.app-icon-draw path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: icon-draw 520ms var(--ease-out) backwards;
+}
+.app-icon-pulse {
+  animation: icon-pulse 1.6s var(--ease-out) infinite;
+}
+.app-icon-spin {
+  animation: icon-spin 900ms linear infinite;
+}
+.app-icon-pop {
+  animation: icon-pop 280ms var(--ease-out) backwards;
+}
+.app-icon-bob {
+  animation: icon-bob 1.8s var(--ease-out) infinite;
+}
+
+@keyframes icon-draw {
+  from {
+    stroke-dashoffset: 100;
+  }
+}
+@keyframes icon-pulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.65;
+    transform: scale(1.08);
+  }
+}
+@keyframes icon-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes icon-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  70% {
+    transform: scale(1.1);
+  }
+}
+@keyframes icon-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/* 折叠说明展开淡入 + 空态插画单次描边 */
+.hint-disclosure[open] > .hint-disclosure__body {
+  animation: rise 200ms var(--ease-out) backwards;
+}
+.visual-empty__stroke {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  animation: icon-draw 600ms var(--ease-out) backwards;
+}
+.visual-empty__accent-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pop-in 300ms var(--ease-out) 380ms backwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -221,5 +295,17 @@ progress:indeterminate::-moz-progress-bar {
   .live-dot::after,
   .skeleton::after {
     display: none;
+  }
+
+  .app-icon-pulse,
+  .app-icon-spin,
+  .app-icon-bob {
+    animation: none !important;
+  }
+
+  .app-icon-draw path,
+  .visual-empty__stroke {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
   }
 }

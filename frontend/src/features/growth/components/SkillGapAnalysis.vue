@@ -15,6 +15,9 @@ import { getSkillGap, type SkillGapReport } from '@/shared/api/skill-gap'
 import { listApplications } from '@/shared/api/applications'
 import { listImportedJobs } from '@/shared/api/jobs'
 import { sessionRevision } from '@/shared/utils/authSession'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
+import VisualEmpty from '@/shared/components/VisualEmpty.vue'
 const route = useRoute()
 const target = ref(''),
   occupations = ref<Array<{ occupationId: string; name: string }>>([])
@@ -103,13 +106,21 @@ async function analyze() {
 <template>
   <section class="panel form-stack min-w-0" :aria-label="uiText('Skill gap analysis')">
     <h2>{{ uiText('Target skill gaps') }}</h2>
-    <p>
-      {{
-        uiText(
-          'Compare your latest saved usable resume, profile and GitHub evidence. Missing means the materials do not demonstrate the skill.',
-        )
-      }}
-    </p>
+    <MetaBadges
+      :items="[
+        { icon: 'file', label: uiText('Resume skills') },
+        { icon: 'book', label: uiText('GitHub evidence') },
+      ]"
+    />
+    <HintDisclosure :summary="uiText('Scoring & evidence notes')" icon="info" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Compare your latest saved usable resume, profile and GitHub evidence. Missing means the materials do not demonstrate the skill.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <p v-if="loading" role="status">{{ uiText('Loading targets…') }}</p>
     <label class="field"
       >{{ uiText('Target career or job') }}
@@ -138,10 +149,15 @@ async function analyze() {
     </p>
     <template v-if="report">
       <h3 class="break-words">{{ report.targetTitle }}</h3>
-      <p class="helper-note">{{ report.notice }}</p>
-      <p v-if="!report.skills.length" role="status">
-        {{ uiText('No identifiable target skills yet.') }}
-      </p>
+      <HintDisclosure :summary="uiText('Details')" icon="info" variant="inline" default-open>
+        <p>{{ report.notice }}</p>
+      </HintDisclosure>
+      <VisualEmpty
+        v-if="!report.skills.length"
+        role="status"
+        kind="document"
+        :title="uiText('No identifiable target skills yet.')"
+      />
       <article
         v-for="skill in report.skills"
         :key="skill.name"

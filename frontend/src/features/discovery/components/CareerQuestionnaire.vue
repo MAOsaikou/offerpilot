@@ -2,6 +2,8 @@
 import { localizedText, translate as uiText } from '@/shared/utils/language'
 
 import { questionnaireQuestionText } from '@/shared/utils/assessmentText'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
+import MetaBadges from '@/shared/components/MetaBadges.vue'
 
 import { computed, onBeforeUnmount, ref } from 'vue'
 import {
@@ -97,20 +99,29 @@ void load()
 <template>
   <section class="panel form-stack" aria-labelledby="questionnaire-title">
     <h2 id="questionnaire-title">{{ uiText('Quick interest questionnaire · 30 questions') }}</h2>
-    <p class="subtle">
-      {{
-        uiText(
-          'Original activity questions based on the RIASEC framework used by O*NET, with five questions per dimension. This is not an official translation or a validated psychological scale. Rate your interests, not your abilities. Takes about five minutes.',
-        )
-      }}
-    </p>
-    <p class="helper-note">
-      {{
-        uiText(
-          'Each answer is saved to your account so you can resume later. Confirmation replaces only the six interest scores and interest code, keeping confirmed traits and constraints. A later conversational assessment can update interests again; the latest explicit confirmation takes precedence.',
-        )
-      }}
-    </p>
+    <MetaBadges
+      :items="[
+        { icon: 'clock', label: uiText('30 questions · ~5 min'), tone: 'primary' },
+        { icon: 'check-circle', label: uiText('Saved per question'), tone: 'success' },
+        { icon: 'info', label: uiText('Not a clinical scale') },
+      ]"
+    />
+    <HintDisclosure :summary="uiText('About this questionnaire')" icon="help" variant="subtle">
+      <p>
+        {{
+          uiText(
+            'Original activity questions based on the RIASEC framework used by O*NET, with five questions per dimension. This is not an official translation or a validated psychological scale. Rate your interests, not your abilities. Takes about five minutes.',
+          )
+        }}
+      </p>
+      <p>
+        {{
+          uiText(
+            'Each answer is saved to your account so you can resume later. Confirmation replaces only the six interest scores and interest code, keeping confirmed traits and constraints. A later conversational assessment can update interests again; the latest explicit confirmation takes precedence.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <p v-if="!online" role="status">
       {{ uiText('You are offline. Saved answers are retained. Continue when connected.') }}
     </p>

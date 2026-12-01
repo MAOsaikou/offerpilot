@@ -3,6 +3,8 @@ import { localizedText, translate as uiText } from '@/shared/utils/language'
 
 import { computed, nextTick, onBeforeUnmount, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import AppIcon from '@/shared/components/AppIcon.vue'
+import HintDisclosure from '@/shared/components/HintDisclosure.vue'
 import { useAuthStore } from '@/shared/stores/auth'
 import { useWorkspace } from '@/shared/stores/workspace'
 import { deleteMyData } from '@/shared/api/auth'
@@ -90,22 +92,25 @@ onBeforeUnmount(() => dialog.value?.close())
 <template>
   <section class="danger-zone form-stack" aria-labelledby="delete-data-title">
     <h2 id="delete-data-title">{{ uiText('Delete all my data') }}</h2>
-    <p>
-      {{
-        uiText(
-          'Permanently deletes your account, original uploads and server files, resume versions and AI reports, saved jobs and applications, interview answers, career profile and growth tasks, knowledge notes and vectors, conversations, runs and approvals, preferences and usage counts. All sign-in tokens are invalidated.',
-        )
-      }}
-    </p>
-    <p class="subtle">
-      {{
-        uiText(
-          'Also clears local drafts, archives and notes for this identity in this browser. This cannot be undone. Export anything you need first. This cannot delete local copies in other browsers, downloaded files or content already sent to model providers. Failed server file cleanup retries automatically.',
-        )
-      }}
-    </p>
+    <HintDisclosure :summary="uiText('Permanent deletion details')" icon="alert" variant="warn">
+      <p>
+        {{
+          uiText(
+            'Permanently deletes your account, original uploads and server files, resume versions and AI reports, saved jobs and applications, interview answers, career profile and growth tasks, knowledge notes and vectors, conversations, runs and approvals, preferences and usage counts. All sign-in tokens are invalidated.',
+          )
+        }}
+      </p>
+      <p>
+        {{
+          uiText(
+            'Also clears local drafts, archives and notes for this identity in this browser. This cannot be undone. Export anything you need first. This cannot delete local copies in other browsers, downloaded files or content already sent to model providers. Failed server file cleanup retries automatically.',
+          )
+        }}
+      </p>
+    </HintDisclosure>
     <p v-if="restricted" class="helper-note">{{ restricted }}</p>
     <button ref="opener" class="btn delete-button" :disabled="!!restricted" @click="open">
+      <AppIcon name="trash" :size="16" />
       {{ uiText('Delete all my data') }}
     </button>
     <dialog
