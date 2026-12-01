@@ -22,7 +22,6 @@ const password = ref('')
 const showPassword = ref(false)
 const loading = ref(false)
 const error = localizedText()
-const demoLoading = ref(false)
 
 const features = computed(() => [
   { icon: 'chat', label: uiText('AI career chat') },
@@ -56,23 +55,6 @@ async function continueGuest() {
       ex instanceof Error ? ex.message : uiText('Could not start guest mode. Please retry.')
   } finally {
     loading.value = false
-  }
-}
-
-async function enterDemo() {
-  if (loading.value) return
-  loading.value = true
-  demoLoading.value = true
-  error.value = ''
-  try {
-    await auth.demoLogin()
-    returnToWorkspace()
-  } catch (ex) {
-    error.value = () =>
-      ex instanceof Error ? ex.message : uiText('Could not open the demo account. Please retry.')
-  } finally {
-    loading.value = false
-    demoLoading.value = false
   }
 }
 
@@ -151,35 +133,6 @@ function switchMode() {
             )
           }}
         </p>
-        <div v-if="mode === 'login'" class="demo-entry">
-          <button
-            type="button"
-            class="btn primary submit-btn"
-            :disabled="loading"
-            :aria-busy="demoLoading"
-            @click="enterDemo"
-          >
-            <span v-if="demoLoading" class="spinner" aria-hidden="true" />
-            {{ demoLoading ? uiText('Opening demo account…') : uiText('Try the demo account') }}
-          </button>
-          <MetaBadges
-            :items="[
-              { icon: 'sparkles', label: uiText('Fictional data') },
-              { icon: 'clock', label: uiText('Temporary sandbox') },
-              { icon: 'shield', label: uiText('No personal info'), tone: 'warn' },
-            ]"
-          />
-          <HintDisclosure variant="inline" :summary="uiText('Details')">
-            {{
-              uiText(
-                'Explore a fictional job search with prepared resumes, applications and interview records. This public demo is temporary. Please do not enter personal information.',
-              )
-            }}
-          </HintDisclosure>
-          <p class="or-divider" aria-hidden="true">
-            <span>{{ uiText('Or sign in with email') }}</span>
-          </p>
-        </div>
 
         <form class="auth-form" :aria-busy="loading" novalidate @submit.prevent="submit">
           <label class="field">
@@ -226,14 +179,13 @@ function switchMode() {
           <p v-if="error" class="error-banner shake-once" role="alert">{{ error }}</p>
 
           <button
-            class="btn submit-btn"
-            :class="mode === 'login' ? 'ink' : 'primary'"
+            class="btn primary submit-btn"
             type="submit"
             :disabled="loading"
           >
             <span v-if="loading" class="spinner" aria-hidden="true" />
             {{
-              loading && !demoLoading
+              loading
                 ? mode === 'register'
                   ? uiText('Creating account…')
                   : uiText('Signing in…')

@@ -248,7 +248,7 @@ it('翻页加载失败保留当前页并支持重试', async () => {
   expect(root.textContent).not.toContain('网络暂时不可用')
 })
 
-it('体验账号无需填写密码，等待中禁止重复点击并返回原业务页面', async () => {
+it('登录页不显示体验入口，邮箱密码登录提交中禁用按钮并跳转回原业务页面', async () => {
   let finish!: (response: Response) => void
   const fetch = vi.fn().mockImplementation(
     () =>
@@ -258,34 +258,63 @@ it('体验账号无需填写密码，等待中禁止重复点击并返回原业�
   )
   vi.stubGlobal('fetch', fetch)
   const router = await mount('/login?redirect=/resumes')
-  button('体验账号一键登录').click()
+  expect(root.textContent).not.toContain('体验账号一键登录')
+
+  const emailInput = root.querySelector<HTMLInputElement>('input[name="email"]')!
+  const passwordInput = root.querySelector<HTMLInputElement>('input[name="password"]')!
+  emailInput.value = 'user@example.com'
+  emailInput.dispatchEvent(new Event('input', { bubbles: true }))
+  passwordInput.value = 'secret123'
+  passwordInput.dispatchEvent(new Event('input', { bubbles: true }))
   await nextTick()
-  expect(button('正在进入体验账号').disabled).toBe(true)
-  expect(root.querySelector<HTMLInputElement>('input[name="password"]')!.value).toBe('')
+
+  const submitBtn = root.querySelector<HTMLButtonElement>('button[type="submit"]')!
+  expect(submitBtn.classList.contains('primary')).toBe(true)
+  submitBtn.click()
+  await nextTick()
+
+  expect(submitBtn.disabled).toBe(true)
+  expect(submitBtn.textContent).toContain('登录中')
   await vi.waitFor(() => expect(fetch).toHaveBeenCalledOnce())
-  finish(loginResponse('demo'))
+  expect(fetch.mock.calls[0]![0]).toContain('/auth/login')
+
+  finish(loginResponse('user01'))
   await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/resumes'))
-  expect(useAuthStore().user?.id).toBe('demo')
-  expect(fetch.mock.calls[0]![0]).toContain('/auth/demo-login')
+  expect(useAuthStore().user?.id).toBe('user01')
 })
 
-it('体验账号关闭时显示中文错误并允许重试，注册模式不显示体验入口', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi
-      .fn()
-      .mockResolvedValue(
-        new Response(JSON.stringify({ code: 20007, message: '体验账号未启用' }), { status: 403 }),
-      ),
-  )
+it('登录失败显示中文错误并允许重试，切换注册模式后走注册接口进入工作台', async () => {
+  const fetch = vi
+    .fn()
+    .mockResolvedValueOnce(
+      new Response(JSON.stringify({ code: 20005, message: '账号或密码错误' }), { status: 401 }),
+    )
+    .mockResolvedValueOnce(loginResponse('newuser'))
+  vi.stubGlobal('fetch', fetch)
+
   const router = await mount()
-  button('体验账号一键登录').click()
+  const emailInput = root.querySelector<HTMLInputElement>('input[name="email"]')!
+  const passwordInput = root.querySelector<HTMLInputElement>('input[name="password"]')!
+  emailInput.value = 'new@example.com'
+  emailInput.dispatchEvent(new Event('input', { bubbles: true }))
+  passwordInput.value = 'secret123'
+  passwordInput.dispatchEvent(new Event('input', { bubbles: true }))
+  await nextTick()
+
+  const submitBtn = root.querySelector<HTMLButtonElement>('button[type="submit"]')!
+  submitBtn.click()
   await vi.waitFor(() =>
-    expect(root.querySelector('[role="alert"]')?.textContent).toBe('体验账号未启用'),
+    expect(root.querySelector('[role="alert"]')?.textContent).toBe('账号或密码错误'),
   )
   expect(router.currentRoute.value.path).toBe('/login')
-  expect(button('体验账号一键登录').disabled).toBe(false)
+  expect(submitBtn.disabled).toBe(false)
+
   button('立即注册').click()
   await nextTick()
-  expect(root.textContent).not.toContain('体验账号一键登录')
+  expect(root.querySelector('[role="alert"]')).toBeNull()
+  expect(submitBtn.textContent).toContain('注册')
+  submitBtn.click()
+  await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/'))
+  expect(fetch.mock.calls[1]![0]).toContain('/auth/register')
+  expect(useAuthStore().user?.id).toBe('newuser')
 })
