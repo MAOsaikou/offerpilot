@@ -3,6 +3,9 @@ package com.offerpilot.knowledge.application;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationArguments;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -11,7 +14,8 @@ import java.util.List;
 
 /** Database-backed retry queue; saves only write pending rows. Provider calls never hold a transaction. */
 @Component
-public class KnowledgeNoteEmbeddingJob {
+@Order(25)
+public class KnowledgeNoteEmbeddingJob implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(KnowledgeNoteEmbeddingJob.class);
     private final JdbcTemplate jdbc;
     private final OccupationEmbeddings embeddings;
@@ -23,6 +27,23 @@ public class KnowledgeNoteEmbeddingJob {
         this.enabled = enabled;
     }
     private record Entry(String id, String owner, long revision, int attempt, String document) {}
+
+    @Override
+    public void run(ApplicationArguments args) {
+        reconcileWhenUnavailable();
+    }
+
+    /** When embeddings are disabled/unconfigured, move stale pending/failed notes back to FTS READY. */
+    public int reconcileWhenUnavailable() {
+        if (enabled && embeddings.configured()) return 0;
+        String note = !enabled ? "向量索引已关闭，当前仅全文检索" : "向量模型未启用或未配置，当前仅全文检索";
+        int updated = jdbc.update("""
+                UPDATE knowledge_notes SET index_status='READY',index_error=?,embedding_attempts=0
+                WHERE embedding IS NULL AND index_status IN ('FAILED','QUEUED','INDEXING')
+                """, note);
+        if (updated > 0) log.info("向量索引不可用，已将 {} 条历史笔记恢复为仅全文检索可用", updated);
+        return updated;
+    }
 
     @Scheduled(fixedDelayString = "${offerpilot.knowledge.notes-embed.delay-ms:30000}", initialDelayString = "${offerpilot.knowledge.notes-embed.delay-ms:30000}")
     public void tick() {

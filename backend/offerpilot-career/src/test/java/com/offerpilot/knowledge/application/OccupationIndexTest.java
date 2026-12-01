@@ -172,4 +172,17 @@ class OccupationIndexTest {
         verify(jdbc).update(contains("UPDATE knowledge_notes SET index_status=?"),eq("FAILED"),contains("保存笔记可重试"),eq("note"),eq(2L),eq(3));
         assertThat(com.offerpilot.llm.quota.LlmUserContext.current()).isNull();
     }
+
+    @Test void reconcileWhenUnavailableRestoresStaleFailedNotesToFulltextReady() {
+        var jdbc = mock(JdbcTemplate.class);
+        var embeddings = mock(OccupationEmbeddings.class);
+        when(embeddings.configured()).thenReturn(false);
+        when(jdbc.update(contains("SET index_status='READY'"), eq("向量模型未启用或未配置，当前仅全文检索"))).thenReturn(2);
+        var unconfigured = new KnowledgeNoteEmbeddingJob(jdbc, embeddings, true);
+        assertThat(unconfigured.reconcileWhenUnavailable()).isEqualTo(2);
+
+        when(embeddings.configured()).thenReturn(true);
+        assertThat(unconfigured.reconcileWhenUnavailable()).isZero();
+        verify(jdbc, times(1)).update(contains("SET index_status='READY'"), anyString());
+    }
 }
