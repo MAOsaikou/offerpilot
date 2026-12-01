@@ -9,6 +9,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
 import java.util.*;
+import java.util.function.Predicate;
 
 /** Evidence-based heuristics, independent of models and embeddings. Absence is not proof of inability. */
 @Service
@@ -51,7 +52,7 @@ public class DefaultCoachPlanForChat implements CoachPlanForChat {
         var resume = reader == null ? new CoachResumeSkills.Snapshot(false, List.of()) : reader.read(owner, resumeId, versionId);
         var signals = evidence == null ? new CoachEvidence.Snapshot(false, false, List.of())
                 : evidence.read(owner, jobId, applicationId, occupation.name());
-        var skills = ranked(gaps(required, profile.skills(), resume.skills()), signals, occupation, resume.sourceId(), requestId);
+        var skills = ranked(gaps(required, profile.skills(), resume.skills(), resume::mentionsInExperience), signals, occupation, resume.sourceId(), requestId);
         String availability = (signals.matchAvailable() ? "已参考目标/所选岗位最新完成的 A–F 匹配报告。"
                 : "暂无目标/所选岗位的已完成匹配报告，建议去匹配。")
                 + (signals.interviewAvailable() ? "已参考最近完成面试的文字规则评分，来源岗位见标签，不推断与所选岗位的关联。"
@@ -94,7 +95,13 @@ public class DefaultCoachPlanForChat implements CoachPlanForChat {
             var sources = new ArrayList<Evidence>();
             sources.add(new Evidence("OCCUPATION", occupation.id(), "职业核心技能 · " + occupation.name(),
                     skill.name() + "：参考要求 " + skill.required() + "/5"));
-            if (skill.current() == 3) sources.add(new Evidence("RESUME", resumeId, "已保存简历", "技能或项目技术列出：" + skill.name()));
+            if (skill.current() == 3) {
+                String resumeExcerpt = skill.evidence().stream()
+                        .filter(text -> text.startsWith("已保存简历"))
+                        .findFirst()
+                        .orElse("技能或项目技术列出：" + skill.name());
+                sources.add(new Evidence("RESUME", resumeId, "已保存简历", resumeExcerpt));
+            }
             candidates.add(new Candidate(new Skill(skill.name(), skill.required(), skill.current(), skill.gap(),
                     skill.evidence(), false, null, List.copyOf(sources)), 40, -skill.gap()));
         }
@@ -126,11 +133,10 @@ public class DefaultCoachPlanForChat implements CoachPlanForChat {
     }
 
     static List<Skill> gaps(JsonNode required, String profile, List<String> resume) {
-        Set<String> profileNames = new HashSet<>();
-        if (profile != null) Arrays.stream(profile.split("[,，、;；\\s]+"))
-                .filter(s -> !s.isBlank()).map(DefaultCoachPlanForChat::normalize).forEach(profileNames::add);
-        Set<String> resumeNames = new HashSet<>();
-        resume.stream().map(DefaultCoachPlanForChat::normalize).forEach(resumeNames::add);
+        return gaps(required, profile, resume, skill -> false);
+    }
+
+    static List<Skill> gaps(JsonNode required, String profile, List<String> resume, Predicate<String> experienceMatcher) {
         Map<String, Skill> unique = new LinkedHashMap<>();
         if (required != null && required.isArray()) for (var node : required) {
             String name = node.isTextual() ? node.asText().strip() : node.path("name").asText().strip();
@@ -141,8 +147,17 @@ public class DefaultCoachPlanForChat implements CoachPlanForChat {
             String key = normalize(name);
             var evidence = new ArrayList<String>();
             int current = 0;
-            if (profileNames.contains(key)) { current = 2; evidence.add("职业档案技能提及：" + name); }
-            if (resumeNames.contains(key)) { current = 3; evidence.add("已保存简历技能或项目技术列出：" + name); }
+            if (SkillGapService.mentions(profile, name)) {
+                current = 2;
+                evidence.add("职业档案技能提及：" + name);
+            }
+            if (resume != null && resume.stream().anyMatch(item -> SkillGapService.mentions(item, name))) {
+                current = 3;
+                evidence.add("已保存简历技能或项目技术列出：" + name);
+            } else if (experienceMatcher != null && experienceMatcher.test(name)) {
+                current = 3;
+                evidence.add("已保存简历项目或经历提及：" + name);
+            }
             var skill = new Skill(name, level, current, Math.max(0, level-current), List.copyOf(evidence), false);
             // Keep the strongest requirement when the source repeats a skill.
             unique.merge(key, skill, (a,b) -> a.required() >= b.required() ? a : b);

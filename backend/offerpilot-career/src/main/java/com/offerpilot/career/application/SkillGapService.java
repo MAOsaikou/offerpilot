@@ -12,14 +12,15 @@ import java.util.regex.Pattern;
 
 @Service
 public class SkillGapService {
-    private static final Pattern SKILL_ATOMS = Pattern.compile("spring boot|[^/、,，与及等\\s]+", Pattern.UNICODE_CHARACTER_CLASS);
-    private static final Set<String> GENERIC_ATOMS = Set.of("相关", "能力", "基础", "进阶", "治理", "后端语言", "语言", "中间件", "调优", "技术", "开发", "的", "和", "或");
+    private static final Pattern SKILL_ATOMS = Pattern.compile("spring boot|[^/、,，与及等或()（）\\s]+", Pattern.UNICODE_CHARACTER_CLASS);
+    private static final Set<String> GENERIC_ATOMS = Set.of("相关", "能力", "基础", "进阶", "治理", "框架", "后端语言", "语言", "中间件", "调优", "技术", "开发", "的", "和", "或");
     private static final Set<String> RELATIONAL_DATABASES = Set.of("mysql", "postgresql", "mariadb");
     private static final Set<String> MESSAGE_QUEUES = Set.of("kafka", "rabbitmq", "rocketmq", "pulsar");
     private static final Set<String> DOCUMENT_DATABASES = Set.of("非关系型数据库", "非关系数据库", "文档库", "文档数据库");
     private static final Map<String, String> ALIASES = Map.of("js", "javascript", "ts", "typescript", "springboot", "spring boot",
-            "vue3", "vue", "vue.js", "vue", "react.js", "react", "postgres", "postgresql");
-    private static final Pattern ALIAS_PATTERN = Pattern.compile("(?<![a-z0-9+#])(?:springboot|vue\\.js|react\\.js|vue3|postgres|js|ts)(?![a-z0-9+#])");
+            "vue3", "vue", "vue.js", "vue", "react.js", "react", "postgres", "postgresql",
+            "k8s", "kubernetes", "golang", "go");
+    private static final Pattern ALIAS_PATTERN = Pattern.compile("(?<![a-z0-9+#])(?:springboot|vue\\.js|react\\.js|vue3|postgres|golang|k8s|js|ts)(?![a-z0-9+#])");
     public record Evidence(String type, String id, String label, String excerpt, String fetchedAt) {}
     public record Skill(String name, String level, List<Evidence> sources) {}
     public record Report(String targetType, String targetId, String targetTitle, String resumeVersionId,
@@ -90,8 +91,31 @@ public class SkillGapService {
             for (var group : resume.path("skills")) for (var item : group.path("items")) if (mentions(item.asText(), name)) {
                 self = true; sources.add(new Evidence("RESUME", version, "简历技能", item.asText(), null));
             }
-            for (var item : resume.path("projects")) for (var tech : item.path("tech")) if (mentions(tech.asText(), name)) {
-                project = true; sources.add(new Evidence("RESUME", version, "简历项目 · " + item.path("name").asText(), tech.asText(), null));
+            for (var item : resume.path("projects")) {
+                boolean matchedTech = false;
+                for (var tech : item.path("tech")) if (mentions(tech.asText(), name)) {
+                    project = true; matchedTech = true;
+                    sources.add(new Evidence("RESUME", version, "简历项目 · " + item.path("name").asText(), tech.asText(), null));
+                }
+                if (!matchedTech) {
+                    for (var bullet : item.path("bullets")) if (mentions(bullet.asText(), name)) {
+                        project = true;
+                        sources.add(new Evidence("RESUME", version, "简历项目 · " + item.path("name").asText(), excerpt(bullet.asText(), name), null));
+                        break;
+                    }
+                }
+            }
+            for (String expField : List.of("experience", "experiences")) {
+                for (var item : resume.path(expField)) {
+                    String org = item.path("org").asText("");
+                    String expTitle = item.path("title").asText("");
+                    String expLabel = org.isBlank() ? expTitle : (expTitle.isBlank() ? org : org + " / " + expTitle);
+                    for (var bullet : item.path("bullets")) if (mentions(bullet.asText(), name)) {
+                        project = true;
+                        sources.add(new Evidence("RESUME", version, "简历经历" + (expLabel.isBlank() ? "" : " · " + expLabel), excerpt(bullet.asText(), name), null));
+                        break;
+                    }
+                }
             }
             if (gh.snapshot() != null) for (var repo : gh.snapshot().repositories())
                 if (repo.languages().keySet().stream().anyMatch(s -> languageMatches(s, name))) {
@@ -108,7 +132,7 @@ public class SkillGapService {
         }
         return List.copyOf(result);
     }
-    static boolean mentions(String text, String skill) {
+    public static boolean mentions(String text, String skill) {
         if (text == null || text.isBlank()) return false;
         String normalized = normalize(text);
         return matchKeys(skill).stream().anyMatch(key -> tokenPattern(key).matcher(normalized).find());
@@ -141,6 +165,15 @@ public class SkillGapService {
             if (key.equals("redis")) keys.add("缓存");
             if (key.equals("消息队列")) keys.addAll(MESSAGE_QUEUES);
             if (MESSAGE_QUEUES.contains(key)) keys.add("消息队列");
+            if (key.endsWith("治理") && key.length() > 2) {
+                keys.add(key.substring(0, key.length() - 2));
+            }
+            if (key.equals("稳定性") || key.equals("稳定性治理")) {
+                keys.add("稳定性"); keys.add("高可用");
+            }
+            if (key.equals("并发")) {
+                keys.add("多线程"); keys.add("线程池");
+            }
             if (DOCUMENT_DATABASES.contains(key)) keys.add("mongodb");
             if (key.equals("mongodb")) keys.addAll(DOCUMENT_DATABASES);
         }
@@ -154,6 +187,17 @@ public class SkillGapService {
     private static String excerpt(String text, String skill) {
         // Keep original evidence bounded; normalized aliases never replace the displayed source.
         int offset = text.toLowerCase(Locale.ROOT).indexOf(skill.toLowerCase(Locale.ROOT));
+        if (offset < 0) {
+            String normalizedText = normalize(text);
+            for (String key : matchKeys(skill)) {
+                var matcher = tokenPattern(key).matcher(normalizedText);
+                if (matcher.find()) {
+                    offset = Math.min(text.length(), matcher.start());
+                    break;
+                }
+            }
+        }
+        if (offset < 0) offset = 0;
         int start = Math.max(0, offset - 60);
         return text.substring(start, Math.min(text.length(), start + 300));
     }

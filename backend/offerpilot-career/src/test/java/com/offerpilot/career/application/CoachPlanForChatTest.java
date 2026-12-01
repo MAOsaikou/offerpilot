@@ -92,6 +92,29 @@ class CoachPlanForChatTest {
         assertThat(result.summary()).contains("已参考目标/所选岗位", "已参考最近完成面试").doesNotContain("暂无");
         verify(evidence).read("alice","job","app","工程师");
     }
+    @Test void compoundBackendSkillsMatchResumeProfileAndExperienceWithoutFalsePositives() throws Exception {
+        var required = json.readTree("""
+            [{"name":"Java / Go / Python 等后端语言","level":4},
+             {"name":"关系型数据库与 SQL 调优","level":4},
+             {"name":"缓存、消息队列等中间件","level":4},
+             {"name":"并发、性能与稳定性治理","level":4}]
+            """);
+        var matched = DefaultCoachPlanForChat.gaps(
+                required,
+                "JavaScript、GoLand、MongoDB",
+                List.of("Java 集合与并发基础", "MySQL", "Redis"),
+                skill -> "并发、性能与稳定性治理".equals(skill) || SkillGapService.mentions("保障接口高可用并编写多线程并发测试", skill));
+        assertThat(matched).extracting(CoachPlanForChat.Skill::name)
+                .containsExactlyInAnyOrder(
+                        "Java / Go / Python 等后端语言",
+                        "关系型数据库与 SQL 调优",
+                        "缓存、消息队列等中间件",
+                        "并发、性能与稳定性治理");
+        assertThat(matched).extracting(CoachPlanForChat.Skill::current).containsOnly(3);
+        assertThat(matched).extracting(CoachPlanForChat.Skill::gap).containsOnly(1);
+        assertThat(DefaultCoachPlanForChat.gaps(required, "JavaScript、GoLand、MongoDB", List.of()))
+                .extracting(CoachPlanForChat.Skill::current).containsOnly(0);
+    }
     static CareerProfileService.Profile profile(String target,String skills) {
         return new CareerProfileService.Profile(target,"上海",skills,List.of(),List.of(GrowthTaskCatalog.TITLES.get(0)),null);
     }

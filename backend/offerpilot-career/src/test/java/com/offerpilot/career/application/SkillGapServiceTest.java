@@ -162,4 +162,21 @@ class SkillGapServiceTest {
                 .extracting(SkillGapService.Skill::level).containsExactly("PARTIAL","MISSING");
         assertThat(SkillGapService.compare(required(),"Java",json.createObjectNode(),null,empty)).isEmpty();
     }
+    @Test void splitsOrAndParenthesesExpandsAliasesAndMatchesProjectOrExperienceBullets() throws Exception {
+        assertThat(SkillGapService.mentions("React", "Vue 或 React 框架")).isTrue();
+        assertThat(SkillGapService.mentions("框架", "Vue 或 React 框架")).isFalse();
+        assertThat(SkillGapService.mentions("Terraform", "IaC（Terraform 等）")).isTrue();
+        assertThat(SkillGapService.mentions("K8S 集群部署与 Golang 微服务", "Docker 与 Kubernetes / Go")).isTrue();
+        assertThat(SkillGapService.mentions("GoLand", "Golang")).isFalse();
+        assertThat(SkillGapService.mentions("多线程线程池与高可用架构", "并发、性能与稳定性治理")).isTrue();
+        var resume = json.readTree("""
+                {"projects":[{"name":"报名系统","tech":["Java"],"bullets":["使用多线程与分布式锁避免并发超卖"]}],
+                 "experience":[{"org":"信息中心","title":"后端实习","bullets":["使用慢查询日志排查并保障服务高可用"]}]}
+                """);
+        var result = SkillGapService.compare(
+                required("并发、性能与稳定性治理", "Redis"), "", resume, "version-2", noGithub());
+        assertThat(result).extracting(SkillGapService.Skill::level).containsExactly("POSSESSED", "MISSING");
+        assertThat(result.get(0).sources()).extracting(SkillGapService.Evidence::label)
+                .containsExactly("职业技能", "简历项目 · 报名系统", "简历经历 · 信息中心 / 后端实习");
+    }
 }

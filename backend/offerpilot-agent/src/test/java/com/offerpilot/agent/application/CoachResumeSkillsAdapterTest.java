@@ -14,11 +14,17 @@ class CoachResumeSkillsAdapterTest {
     final CoachResumeSkillsAdapter adapter = new CoachResumeSkillsAdapter(resumes, source);
     @Test void explicitAndLatestSnapshotsUseOwnerCheckedReaderAndReturnOnlySkillNames() throws Exception {
         var data = new ObjectMapper().readTree("""
-                {"basics":{"phone":"private"},"skills":[{"category":"技术","items":["Java","SQL"]}],
-                 "projects":[{"name":"secret project","tech":["Java","Vue"],"bullets":["secret text"]}]}
+                {"basics":{"phone":"private","note":"Java 稳定性"},
+                 "skills":[{"category":"技术","items":["Java","SQL"]}],
+                 "projects":[{"name":"secret project","tech":["Java","Vue"],"bullets":["使用 Redis 缓存并编写并发压测"]}],
+                 "experience":[{"org":"secret org","bullets":["保障接口高可用并排查慢查询"]}]}
                 """);
         when(source.snapshot("alice","rs","rv")).thenReturn(new ResumeMatchSource.Snapshot("rs","title","rv",1,data));
-        assertThat(adapter.read("alice","rs","rv").skills()).containsExactly("Java","SQL","Vue");
+        var snapshot = adapter.read("alice","rs","rv");
+        assertThat(snapshot.skills()).containsExactly("Java","SQL","Vue");
+        assertThat(snapshot.mentionsInExperience("缓存、消息队列等中间件")).isTrue();
+        assertThat(snapshot.mentionsInExperience("并发、性能与稳定性治理")).isTrue();
+        assertThat(snapshot.mentionsInExperience("Docker")).isFalse();
         verifyNoInteractions(resumes);
         var latest = new ResumeService.Resume("rs","title","READY",100,null,"rv","file",null,null,null);
         when(resumes.latestReady("alice")).thenReturn(latest);
